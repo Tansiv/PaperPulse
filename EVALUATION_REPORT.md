@@ -41,3 +41,28 @@ Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), i
 | `legacy_xls` | 22.62 ms |
 | `comma_csv` | 4.91 ms |
 | `semicolon_csv` | 3.45 ms |
+
+---
+
+## Unseen Generalization Set (20 New Diverse Invoices, No Code Changes)
+
+Evaluated once on 20 brand-new unseen invoices across varied labels (`Tax Invoice`, `Statement`, `Vendor`, `Seller`, `Issued By`, `Client`, `Sold To`, `Grand Total`, `Amount Due`, `Total Due`, `Net Amount`, `VAT`, `GST`), varied date formats, scanned PDFs, PNGs, XLSX, and CSVs without modifying extraction code:
+
+| Metric | Measured Value |
+|---|---|
+| Unseen Samples Evaluated | 20 (digital PDF, scanned PDF, PNG, XLSX, CSV) |
+| **Overall Field-Level Accuracy** | **95.62%** |
+| **Document-Level Exact Match** | **70.0%** (14/20) |
+| Average Processing Time | 1324.51 ms |
+| P95 Processing Time | 3815.22 ms |
+
+| Field | Unseen Accuracy |
+|---|---|
+| `invoice_number` | 100.0% |
+| `invoice_date` | 95.0% |
+| `supplier_name` | 90.0% |
+| `customer_name` | 85.0% |
+| `subtotal` | 95.0% |
+| `tax` | 100.0% |
+| `total` | 100.0% |
+| `currency` | 100.0% |

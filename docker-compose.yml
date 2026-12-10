@@ -6,24 +6,28 @@ services:
       POSTGRES_PASSWORD: docintel_dev_password
       POSTGRES_DB: docintel
     ports:
-      - "5432:5432"
+      - "15432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "16379:6379"
 
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "8001:8000"
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://docintel:docintel_dev_password@postgres:5432/docintel
       LLM_PROVIDER: auto
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000","http://localhost:13000","http://127.0.0.1:13000"]'
     depends_on:
       - postgres
       - redis
@@ -33,9 +37,9 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
+      - "13000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: http://localhost:8001
     depends_on:
       - backend
 

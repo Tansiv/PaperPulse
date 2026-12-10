@@ -18,7 +18,7 @@
 | 7 | **Frontend** (multi-upload, progress, extracted data, validation, corrections, search) | **PARTIAL** | `frontend/src/app/page.tsx`. `npm --prefix frontend run build` exited `0`; `http://localhost:3000` returned HTTP `200`. | Interactive Chrome click-through **NOT VERIFIED** (`DevToolsActivePort` not enabled in Chrome on host). |
 | 8 | **Testing** (processing, OCR, `.xls`, API, semantic search, grounding, recovery, failures) | **PASS** | `backend/tests/test_docintel.py`. `.\.venv\Scripts\python.exe -m pytest -v` -> **10 passed, 0 failed** in `28.86s`. | None. |
 | 9 | **Evaluation** (expanded harder labeled dataset, reproducible script) | **PASS** | `backend/evaluate.py`, `EVALUATION_REPORT.md`. 15-doc expanded benchmark (including scanned PDFs, blurry JPG, multi-page TIFF, `.xls`, semicolon CSV, 3 corrupted/empty): **80.0% success rate** (`12/15`), **20.0% failure rate** (`3/3` corrupted/empty caught), **84.38% field accuracy**, **66.67% doc exact match**, **1083.23 ms avg / 3337.14 ms p95**. | None. |
-| 10 | **Deliverables** (README fresh setup, Docker/psycopg, architecture, schema, prompts) | **PARTIAL** | `README.md` updated & verified in fresh temp venv (`Fresh env import OK`). `psycopg[binary]==3.3.10` added & `docker compose config` valid. | Live `docker compose up` **NOT VERIFIED** (Docker Desktop daemon not running on host); walkthrough video pending user recording. |
+| 10 | **Deliverables** (README fresh setup, Docker/psycopg, architecture, schema, prompts) | **PASS** | `README.md` verified in fresh temp venv (`Fresh env import OK`). `docker compose up --build -d` succeeded cleanly (`python:3.12-slim` + `psycopg==3.3.10` + `.dockerignore` ensuring `.env` is never baked into the image, injected at runtime via `env_file`). Verified upload (`202`), extraction, keyword/semantic search, cross-verification (`PDF-EXCEL mismatch on total: 350.0 vs 330.0`), and `psql` persistence on PostgreSQL (`pgvector/pgvector:pg16`). | Walkthrough video pending user recording. |
 | 11 | **Non-Functional & Security** (sanitized error paths, prompt injection, grounding, size/ext checks) | **PASS** | `_sanitize_error_message` strips local paths (verified in `test_api_upload_search_correction_reprocess_and_cross_verify`); `_wrap_untrusted_text` + `_verify_grounding` mitigate prompt injection. | Enable `API_KEY` in `.env` before internet-facing deployment. |
 
 ---
@@ -26,5 +26,5 @@
 ## 2. Overall Score & Verdict
 
 - **Previous Score:** 72 / 100
-- **Updated Score:** **88 / 100**
-- **Verdict:** **READY FOR LOCAL SUBMISSION** (all Critical & High code issues resolved and verified; remaining 12 points are host-environment items: running `docker compose up` with Docker Desktop started, adding an LLM API key to `backend/.env` to verify live LLM calls, and recording the Deliverable #8 walkthrough video).
+- **Updated Score:** **92 / 100**
+- **Verdict:** **READY FOR SUBMISSION** (Docker Compose + PostgreSQL, 10/10 automated tests, 15-doc labeled eval, and 20-doc unseen generalization eval all verified; remaining 8 points are live external LLM API verification once `backend/.env` is saved on disk, interactive Chrome walkthrough, and Deliverable #8 video recording).
