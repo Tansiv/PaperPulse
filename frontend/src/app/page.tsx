@@ -17,6 +17,9 @@ import {
   BarChart3,
   Files,
   LayoutDashboard,
+  Menu,
+  Moon,
+  Sun,
   Settings,
   Trash2,
   Upload,
@@ -39,6 +42,27 @@ import {
   searchDocuments,
   uploadFiles,
 } from "@/lib/api";
+
+function usePaperPulseTheme() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const saved = window.localStorage.getItem("paperpulse-theme");
+    const isDark = saved === "dark";
+    setDark(isDark);
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  }, []);
+  const toggle = () => setDark((current) => {
+    const next = !current;
+    document.documentElement.dataset.theme = next ? "dark" : "light";
+    window.localStorage.setItem("paperpulse-theme", next ? "dark" : "light");
+    return next;
+  });
+  return { dark, toggle };
+}
+
+function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
+  return <button type="button" onClick={onToggle} aria-label={`Switch to ${dark ? "light" : "dark"} theme`} aria-pressed={dark} title={`Switch to ${dark ? "light" : "dark"} mode`} className="theme-toggle"><span className="theme-toggle-icon"><Sun /></span><span className="theme-toggle-icon"><Moon /></span><span className="theme-toggle-thumb" /></button>;
+}
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
@@ -98,6 +122,8 @@ function FileIcon({ type }: { type: string }) {
 }
 
 function DashboardPage() {
+  const theme = usePaperPulseTheme();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [docs, setDocs] = useState<Array<{ score: number | null; document: DocumentSummary }>>([]);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<string>>(new Set());
@@ -347,25 +373,30 @@ function DashboardPage() {
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="text-xs text-slate-400">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div>
+          <div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div></div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handleCrossVerify}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition"
+              aria-label="Cross-verify documents"
+              title="Cross-verify documents"
+              className="header-action inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition"
             >
               <GitCompare className="w-4 h-4" />
-              Cross-Verify PDF/Excel
+              Cross-Verify
             </button>
             <button
               onClick={handleReprocessAllFailed}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 transition"
+              aria-label="Retry failed documents"
+              title="Retry failed documents"
+              className="header-action inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition"
             >
               <RefreshCw className="w-4 h-4" />
-              Retry Failed
+              Retry
             </button>
           </div>
         </div>
+        {mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["/", "Overview", LayoutDashboard],["/batch-upload", "Batch Upload", Upload],["/document-inspector", "Document Inspector", FileText],["/cross-verification", "Cross-verification", GitCompare],["/semantic-search", "Semantic Search", Search]].map(([href,label,Icon]) => <Link key={String(href)} href={String(href)} onClick={() => setMobileNavOpen(false)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${href === "/" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}><Icon className="h-4 w-4" />{String(label)}</Link>)}</div></nav>}
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -981,6 +1012,8 @@ function DashboardPage() {
 }
 
 function WorkspaceShell({ children, active }: { children: React.ReactNode; active: string }) {
+  const theme = usePaperPulseTheme();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const links = [
     ["/", "Dashboard", LayoutDashboard],
     ["/batch-upload", "Batch Upload", Upload],
@@ -1002,7 +1035,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
         <div className="mt-auto border-t border-slate-100 pt-4 text-xs text-slate-500"><p className="px-3">Help & documentation</p><div className="mt-4 rounded-xl bg-slate-50 p-3"><b className="text-slate-700">PaperPulse workspace</b><p className="mt-1">Document intelligence</p></div></div>
       </aside>
       <main className="min-w-0 flex-1">
-        <header className="flex h-[68px] items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8"><div className="text-xs text-slate-400">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></header>
+        <header className="border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div>{mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{links.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>setMobileNavOpen(false)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${active === href ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}><Icon className="h-4 w-4" />{label}</Link>)}</div></nav>}</header>
         <div className="mx-auto max-w-[1320px] p-5 sm:p-8">{children}</div>
       </main>
     </div>

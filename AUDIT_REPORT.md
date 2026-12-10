@@ -11,7 +11,7 @@
 | 3. Validation | Verified by tests | `validator.py` checks missing/invalid fields, arithmetic, duplicates, and cross-document discrepancies. OCR confidence can require review. |
 | 4. Backend API | Verified by tests | `main.py` exposes upload, listing/detail/status, search, corrections, reprocessing, deletion, analytics, and cross-verification. OCR/extraction run in a bounded in-process worker pool with startup recovery. |
 | 5. Database and search | Implemented with scale limits | SQLAlchemy models persist document metadata, page text, structured fields, errors, history, and embeddings. Keyword and semantic/hybrid search exist. Embedding ranking is process-local; Redis and pgvector are not wired into runtime. |
-| 6. Frontend | Build verified | Next.js provides dashboard, batch upload, document inspector, semantic search, and cross-verification routes. The production build generates all routes. Full interactive browser/viewport testing was not part of this audit run. |
+| 6. Frontend | Build verified | Next.js provides dashboard, batch upload, document inspector, semantic search, and cross-verification routes. Desktop uses a persistent sidebar; narrow layouts now provide a toggleable workspace navigation menu. Full interactive browser/viewport testing was not part of this audit run. |
 | 7. Testing and evaluation | Verified | Backend suite: 12 passed. The regenerated synthetic benchmark reports 87.5% field accuracy, 75.0% exact match, 100% valid-fixture success, and 100% catch rate for intentionally invalid fixtures. See `EVALUATION_REPORT.md`. |
 
 ## Repository inventory
@@ -20,6 +20,10 @@
 - **Backend:** `backend/app` (FastAPI routes, configuration, SQLAlchemy database/models/schemas, parser, extractor, validator, search, and worker pipeline), `backend/tests`, `backend/evaluate.py`, requirements, and Dockerfile.
 - **Deployment:** root `docker-compose.yml`, frontend/backend Dockerfiles.
 - **Documentation:** `README.md`, `docs/ARCHITECTURE.md`, `docs/AI_PROMPTS.md`, `AUDIT_REPORT.md`, and `EVALUATION_REPORT.md`.
+
+## Frontend theme update
+
+The shared stylesheet defines a persistent light/dark theme. Light mode uses the cyan and deep-blue palette (`#38BDF8`, `#A5F3FC`, `#F8FAFC`, `#111827`). Dark mode uses the updated charcoal/neutral palette (`#181818`, `#888888`, `#F8F8F8`, `#C8C8C8`, `#A8A8A8`) with translucent glass surfaces and backdrop blur. The header theme switch is compact and animated. These are CSS presentation changes; API contracts and document workflows are unchanged. The production build was rerun successfully after the theme updates.
 
 ## Verification performed
 

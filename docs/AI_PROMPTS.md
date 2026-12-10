@@ -1,5 +1,7 @@
 # AI Prompts and Development Disclosure
 
+The PaperPulse interface theme is presentation-only and does not affect prompts, extraction, validation, or model selection. See the [README visual theme notes](../README.md#visual-theme) for the current light/dark palette.
+
 ## Financial document extraction
 
 The same system prompt is used for OCR text, digital PDF text, spreadsheets, DOCX, and TXT when Gemini or OpenAI is configured. Provider output is schema-validated and grounded against source text; provider failures fall back to deterministic local extraction.

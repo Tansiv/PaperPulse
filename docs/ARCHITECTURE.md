@@ -1,4 +1,8 @@
-# Architecture & Database Schema — DocIntel AI
+# Architecture & Database Schema — PaperPulse
+
+## Frontend presentation
+
+The Next.js client persists the user's light/dark selection in local storage and applies the theme through a root `data-theme` attribute. Light mode uses cyan with deep-blue text; dark mode uses charcoal and neutral grays with translucent surfaces and backdrop blur. Theme styling is isolated in `frontend/src/app/globals.css` and does not change the API or processing architecture.
 
 ## System Architecture
 

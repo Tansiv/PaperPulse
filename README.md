@@ -24,6 +24,12 @@ PaperPulse turns business documents into reviewable, searchable financial data. 
 | Cross-verification | Review comparisons and discrepancies among completed documents |
 | Semantic Search | Search indexed documents by meaning |
 
+The navigation collapses behind a mobile-friendly menu toggle on narrow screens and remains persistent in the desktop sidebar.
+
+### Visual theme
+
+PaperPulse supports persistent light and dark themes through the compact animated header switch. Light mode uses cyan (`#38BDF8`), pale cyan (`#A5F3FC`), slate (`#F8FAFC`), and deep-blue text (`#111827`). Dark mode uses charcoal (`#181818`), translucent off-white glass surfaces (`#F8F8F8` at low opacity), and neutral gray accents (`#888888`, `#C8C8C8`, `#A8A8A8`). Dark panels use backdrop blur; reduced-motion preferences are respected.
+
 ## How it is built
 
 ```text
