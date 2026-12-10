@@ -56,6 +56,7 @@ class DocumentSummarySchema(BaseModel):
     validation_status: str
     needs_review: bool
     processing_time_ms: int | None = None
+    ocr_confidence: float | None = None
     error_message: str | None = None
     invoice_number: str | None = None
     invoice_date: str | None = None

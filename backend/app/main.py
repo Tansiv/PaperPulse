@@ -33,7 +33,7 @@ from .schemas import (
     ValidationIssueSchema,
 )
 from .services.document_processor import SUPPORTED_EXTENSIONS
-from .services.pipeline import enqueue_document_job
+from .services.pipeline import enqueue_document_job, recover_pending_jobs
 from .services.search import search_documents, upsert_document_embedding
 from .services.validator import cross_verify_documents, validate_invoice
 
@@ -50,6 +50,7 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    recover_pending_jobs()
     yield
 
 
@@ -86,6 +87,7 @@ def _to_summary(doc: Document) -> DocumentSummarySchema:
         validation_status=doc.validation_status,
         needs_review=doc.needs_review,
         processing_time_ms=doc.processing_time_ms,
+        ocr_confidence=doc.ocr_confidence,
         error_message=doc.error_message,
         invoice_number=doc.invoice_number,
         invoice_date=doc.invoice_date,

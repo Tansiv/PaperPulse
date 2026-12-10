@@ -34,8 +34,18 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, futu
 
 
 def init_db() -> None:
-    """Create all database tables if they do not exist."""
+    """Create all database tables if they do not exist, and apply lightweight column migrations."""
     Base.metadata.create_all(bind=engine)
+    if settings.DATABASE_URL.startswith("sqlite"):
+        with engine.begin() as conn:
+            cols = {
+                row[1]
+                for row in conn.exec_driver_sql("PRAGMA table_info(documents)").fetchall()
+            }
+            if "ocr_confidence" not in cols:
+                conn.exec_driver_sql(
+                    "ALTER TABLE documents ADD COLUMN ocr_confidence FLOAT"
+                )
 
 
 def get_db() -> Generator[Session, None, None]:

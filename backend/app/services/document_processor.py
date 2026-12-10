@@ -49,6 +49,7 @@ class ProcessedDocument:
     full_text: str
     pages: list[PageResult] = field(default_factory=list)
     spreadsheet_tables: list[dict[str, Any]] = field(default_factory=list)
+    mean_ocr_confidence: float | None = None
 
 
 _ocr_engine = None
@@ -65,13 +66,13 @@ def _get_ocr_engine():
 
 
 def preprocess_image_for_ocr(image_rgb: np.ndarray) -> np.ndarray:
-    """Enhance poor-quality scans: upscale small images, denoise, and boost contrast."""
+    """Enhance poor-quality/blurry scans: upscale, denoise, unsharp-mask sharpen, and CLAHE contrast."""
     if image_rgb is None or image_rgb.size == 0:
         raise DocumentProcessingError("Empty image buffer")
 
     h, w = image_rgb.shape[:2]
-    if w < 1000:
-        scale = max(1.5, 1200.0 / max(w, 1))
+    if w < 1600:
+        scale = min(2.5, max(1.5, 1600.0 / max(w, 1)))
         image_rgb = cv2.resize(
             image_rgb,
             (int(w * scale), int(h * scale)),
@@ -79,9 +80,12 @@ def preprocess_image_for_ocr(image_rgb: np.ndarray) -> np.ndarray:
         )
 
     gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY) if len(image_rgb.shape) == 3 else image_rgb
-    denoised = cv2.fastNlMeansDenoising(gray, None, h=8, templateWindowSize=7, searchWindowSize=21)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    enhanced = clahe.apply(denoised)
+    denoised = cv2.fastNlMeansDenoising(gray, None, h=6, templateWindowSize=7, searchWindowSize=21)
+    # Unsharp mask to crisp up blurry text edges
+    blurred = cv2.GaussianBlur(denoised, (0, 0), sigmaX=1.5)
+    sharpened = cv2.addWeighted(denoised, 1.65, blurred, -0.65, 0)
+    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+    enhanced = clahe.apply(sharpened)
     return cv2.cvtColor(enhanced, cv2.COLOR_GRAY2RGB)
 
 
@@ -184,11 +188,14 @@ def process_pdf(file_path: Path) -> ProcessedDocument:
     full_text = "\n\n--- PAGE BREAK ---\n\n".join(
         f"[Page {p.page_number}]\n{p.text}" for p in pages if p.text.strip()
     )
+    ocr_confs = [p.ocr_confidence for p in pages if p.ocr_confidence is not None]
+    mean_ocr_conf = round(sum(ocr_confs) / len(ocr_confs), 4) if ocr_confs else None
     return ProcessedDocument(
         file_type="pdf",
         page_count=page_count,
         full_text=full_text,
         pages=pages,
+        mean_ocr_confidence=mean_ocr_conf,
     )
 
 
@@ -220,11 +227,14 @@ def process_image(file_path: Path, ext: str) -> ProcessedDocument:
     full_text = "\n\n--- PAGE BREAK ---\n\n".join(
         f"[Page {p.page_number}]\n{p.text}" for p in pages if p.text.strip()
     )
+    ocr_confs = [p.ocr_confidence for p in pages if p.ocr_confidence is not None]
+    mean_ocr_conf = round(sum(ocr_confs) / len(ocr_confs), 4) if ocr_confs else None
     return ProcessedDocument(
         file_type=ext.lstrip("."),
         page_count=len(pages),
         full_text=full_text,
         pages=pages,
+        mean_ocr_confidence=mean_ocr_conf,
     )
 
 

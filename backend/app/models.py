@@ -48,6 +48,7 @@ class Document(Base):
     )  # pending | valid | warning | needs_review | invalid
     needs_review = Column(Boolean, nullable=False, default=False, index=True)
     processing_time_ms = Column(Integer, nullable=True)
+    ocr_confidence = Column(Float, nullable=True)
     error_message = Column(Text, nullable=True)
 
     # Extracted raw & structured content

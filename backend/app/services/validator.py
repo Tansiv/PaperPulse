@@ -287,7 +287,7 @@ def cross_verify_documents(db: Session) -> CrossVerifyResponse:
                         )
 
                 # Compare text fields
-                for str_field in ("supplier_name", "invoice_date", "currency"):
+                for str_field in ("supplier_name", "customer_name", "invoice_date", "currency"):
                     va = getattr(a, str_field)
                     vb = getattr(b, str_field)
                     if va and vb and str(va).strip().lower() != str(vb).strip().lower():
@@ -311,6 +311,61 @@ def cross_verify_documents(db: Session) -> CrossVerifyResponse:
                                 ),
                             )
                         )
+
+                # Compare line_items when both documents have extracted line items
+                items_a = (a.structured_data or {}).get("line_items") or []
+                items_b = (b.structured_data or {}).get("line_items") or []
+                if items_a and items_b:
+                    if len(items_a) != len(items_b):
+                        discrepancies.append(
+                            CrossVerifyDiscrepancy(
+                                invoice_number=a.invoice_number or inv_key,
+                                comparison_type=comp_type,
+                                doc_a_id=a.id,
+                                doc_a_filename=a.filename,
+                                doc_a_type=a.file_type,
+                                doc_b_id=b.id,
+                                doc_b_filename=b.filename,
+                                doc_b_type=b.file_type,
+                                field="line_items.count",
+                                value_a=len(items_a),
+                                value_b=len(items_b),
+                                severity="warning",
+                                message=(
+                                    f"{comp_type.upper()} mismatch on line_items count for "
+                                    f"{a.invoice_number}: {len(items_a)} vs {len(items_b)}"
+                                ),
+                            )
+                        )
+                    for idx, (ia, ib) in enumerate(zip(items_a, items_b)):
+                        for lf in ("quantity", "unit_price", "amount"):
+                            va_l = ia.get(lf)
+                            vb_l = ib.get(lf)
+                            if (
+                                va_l is not None
+                                and vb_l is not None
+                                and abs(float(va_l) - float(vb_l)) > tol
+                            ):
+                                discrepancies.append(
+                                    CrossVerifyDiscrepancy(
+                                        invoice_number=a.invoice_number or inv_key,
+                                        comparison_type=comp_type,
+                                        doc_a_id=a.id,
+                                        doc_a_filename=a.filename,
+                                        doc_a_type=a.file_type,
+                                        doc_b_id=b.id,
+                                        doc_b_filename=b.filename,
+                                        doc_b_type=b.file_type,
+                                        field=f"line_items[{idx}].{lf}",
+                                        value_a=va_l,
+                                        value_b=vb_l,
+                                        severity="error",
+                                        message=(
+                                            f"{comp_type.upper()} mismatch on line_items[{idx}].{lf} for "
+                                            f"{a.invoice_number}: {va_l} vs {vb_l}"
+                                        ),
+                                    )
+                                )
 
     return CrossVerifyResponse(
         total_invoices_checked=len(grouped),

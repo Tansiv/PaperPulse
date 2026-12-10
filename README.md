@@ -33,7 +33,9 @@ An end-to-end document intelligence platform that ingests multi-format financial
 
 ```powershell
 cd backend
-.\.venv\Scripts\activate
+python -m venv .venv
+.\.venv\Scripts\activate      # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -43,6 +45,7 @@ uvicorn app.main:app --reload --port 8000
 
 ```powershell
 cd frontend
+npm install
 npm run dev
 ```
 

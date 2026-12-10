@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = 100
     MAX_WORKERS: int = 4
     OCR_DPI: int = 200
+    OCR_CONFIDENCE_THRESHOLD: float = 0.72
     PDF_TEXT_THRESHOLD: int = 30
     PDF_PAGE_BATCH_SIZE: int = 25
 
@@ -37,6 +38,10 @@ class Settings(BaseSettings):
 
     # Validation
     AMOUNT_TOLERANCE: float = 0.02
+
+    # Semantic Search
+    EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
+    SEMANTIC_MIN_SCORE: float = 0.52
 
     # Security / CORS
     CORS_ORIGINS: list[str] = [
