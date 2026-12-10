@@ -25,8 +25,6 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://docintel:docintel_dev_password@postgres:5432/docintel
       LLM_PROVIDER: auto
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000","http://localhost:13000","http://127.0.0.1:13000"]'
     depends_on:
       - postgres
