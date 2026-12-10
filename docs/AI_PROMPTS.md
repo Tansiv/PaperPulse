@@ -1,0 +1,49 @@
+# AI Prompts & Disclosure of AI-Assisted Development
+
+## 1. AI Information Extraction Prompt
+
+Used in `backend/app/services/extractor.py` when `OPENAI_API_KEY` or `GEMINI_API_KEY` is configured:
+
+```text
+You are a precise financial document information extraction engine.
+Extract structured invoice data from the provided document text.
+
+CRITICAL RULES:
+1. Extract ONLY facts explicitly present in the document text.
+2. If a field is missing, unreadable, or uncertain, set it to null. NEVER invent, guess, or hallucinate values.
+3. Normalize dates to YYYY-MM-DD when unambiguous.
+4. Normalize numbers to plain floats (no currency symbols or commas).
+5. Return ONLY a valid JSON object with this exact schema:
+{
+  "invoice_number": string | null,
+  "invoice_date": string | null,
+  "supplier_name": string | null,
+  "customer_name": string | null,
+  "subtotal": number | null,
+  "tax": number | null,
+  "total": number | null,
+  "currency": string | null,
+  "line_items": [
+    {
+      "description": string | null,
+      "quantity": number | null,
+      "unit_price": number | null,
+      "amount": number | null
+    }
+  ],
+  "confidence": {
+    "invoice_number": number,
+    "invoice_date": number,
+    "supplier_name": number,
+    "customer_name": number,
+    "subtotal": number,
+    "tax": number,
+    "total": number
+  }
+}
+```
+
+## 2. Disclosure of AI-Assisted Development
+
+- AI coding assistance was used to scaffold boilerplate code, FastAPI/Next.js components, unit tests, and documentation.
+- All pipelines, validation rules, cross-verification logic, tests, and evaluation benchmarks were executed and verified directly against real generated PDF, PNG, TIFF, XLSX, and CSV files in this environment.
