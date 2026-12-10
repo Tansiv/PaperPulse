@@ -338,9 +338,7 @@ function DashboardPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
         <div className="flex items-center gap-2 px-2 mb-8">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <BrandImage src="/paperpulse-icon.png" alt="" width={25} height={25} className="h-7 w-7 object-contain" />
-          </div>
+          <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
           <div>
             <p className="text-sm font-bold tracking-tight text-slate-900">PaperPulse</p>
             <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">Workspace</p>
@@ -1026,7 +1024,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
         <Link href="/" className="mb-8 flex items-center gap-2 px-2">
-          <BrandImage src="/paperpulse-icon.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />
+          <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
           <span><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
         </Link>
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
