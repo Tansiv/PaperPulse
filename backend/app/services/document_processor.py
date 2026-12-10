@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -80,7 +82,7 @@ def preprocess_image_for_ocr(image_rgb: np.ndarray) -> np.ndarray:
         )
 
     gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY) if len(image_rgb.shape) == 3 else image_rgb
-    denoised = cv2.fastNlMeansDenoising(gray, None, h=6, templateWindowSize=7, searchWindowSize=21)
+    denoised = cv2.fastNlMeansDenoising(gray, None, h=6, templateWindowSize=5, searchWindowSize=11)
     # Unsharp mask to crisp up blurry text edges
     blurred = cv2.GaussianBlur(denoised, (0, 0), sigmaX=1.5)
     sharpened = cv2.addWeighted(denoised, 1.65, blurred, -0.65, 0)
@@ -148,40 +150,62 @@ def process_pdf(file_path: Path) -> ProcessedDocument:
 
     pages: list[PageResult] = []
     batch_size = max(1, settings.PDF_PAGE_BATCH_SIZE)
+    ocr_workers = min(4, os.cpu_count() or 2)
 
     try:
         for start in range(0, page_count, batch_size):
             end = min(start + batch_size, page_count)
+            batch_results: dict[int, PageResult] = {}
+            ocr_tasks: list[tuple[int, np.ndarray, str]] = []
+
             for idx in range(start, end):
                 page = doc.load_page(idx)
                 digital_text = (page.get_text("text") or "").strip()
 
                 if len(digital_text) >= settings.PDF_TEXT_THRESHOLD:
-                    pages.append(
-                        PageResult(
-                            page_number=idx + 1,
-                            extraction_method="digital",
-                            text=digital_text,
-                            ocr_confidence=None,
-                        )
+                    batch_results[idx] = PageResult(
+                        page_number=idx + 1,
+                        extraction_method="digital",
+                        text=digital_text,
+                        ocr_confidence=None,
                     )
                 else:
                     pix = page.get_pixmap(dpi=settings.OCR_DPI, alpha=False)
                     img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
                         pix.height, pix.width, pix.n
-                    )
+                    ).copy()
                     if pix.n == 1:
                         img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
-                    ocr_text, conf = run_ocr_on_image(img)
-                    combined = ocr_text if ocr_text else digital_text
-                    pages.append(
-                        PageResult(
+                    ocr_tasks.append((idx, img, digital_text))
+
+            if ocr_tasks:
+                _get_ocr_engine()
+                if len(ocr_tasks) == 1 or ocr_workers <= 1:
+                    for idx, img, digital_text in ocr_tasks:
+                        ocr_text, conf = run_ocr_on_image(img)
+                        batch_results[idx] = PageResult(
                             page_number=idx + 1,
                             extraction_method="ocr",
-                            text=combined,
+                            text=ocr_text if ocr_text else digital_text,
                             ocr_confidence=conf,
                         )
-                    )
+                else:
+                    with ThreadPoolExecutor(max_workers=ocr_workers) as pool:
+                        futures = {
+                            pool.submit(run_ocr_on_image, img): (idx, digital_text)
+                            for idx, img, digital_text in ocr_tasks
+                        }
+                        for fut, (idx, digital_text) in futures.items():
+                            ocr_text, conf = fut.result()
+                            batch_results[idx] = PageResult(
+                                page_number=idx + 1,
+                                extraction_method="ocr",
+                                text=ocr_text if ocr_text else digital_text,
+                                ocr_confidence=conf,
+                            )
+
+            for idx in range(start, end):
+                pages.append(batch_results[idx])
     finally:
         doc.close()
 

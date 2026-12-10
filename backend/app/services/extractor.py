@@ -110,7 +110,7 @@ def _normalize_date(raw: str | None) -> str | None:
 
 def _detect_currency(text: str) -> str | None:
     for code in KNOWN_CURRENCIES:
-        if re.search(rf"\b{code}\b", text, re.IGNORECASE):
+        if re.search(rf"(?:^|[^A-Za-z]){code}(?:[^A-Za-z]|$)", text, re.IGNORECASE):
             return code.upper()
     for sym, code in CURRENCY_SYMBOL_MAP.items():
         if sym in text:
@@ -292,7 +292,7 @@ def extract_deterministic(text: str) -> ExtractedInvoiceSchema:
 
     # Supplier name
     supplier = None
-    sup_pat = r"(?:Supplier|Vendor|From|Seller|Issued\s*By)\s*[:\-]\s*([^\n|]{2,80})"
+    sup_pat = r"(?:(?:Supplier|Vendor|Seller|Issued\s*By)\s*[:.\-]?\s+|From\s*[:\-]\s*)([^\n|]{2,80})"
     m = re.search(sup_pat, text, re.IGNORECASE)
     if m:
         supplier = m.group(1).strip(" \t\r-:")
@@ -315,7 +315,7 @@ def extract_deterministic(text: str) -> ExtractedInvoiceSchema:
 
     # Customer name
     customer = None
-    cust_pat = r"(?:Bill\s*To|Customer(?:\s*Name)?|Sold\s*To|Client|To)\s*[:\-]\s*([^\n|]{2,80})"
+    cust_pat = r"(?:(?:Bill\s*To|Customer\s*Name|Sold\s*To|Client)\s*[:.\-]?\s+|(?:Customer|To)\s*[:\-]\s*)([^\n|]{2,80})"
     m = re.search(cust_pat, text, re.IGNORECASE)
     if m:
         customer = m.group(1).strip(" \t\r-:")

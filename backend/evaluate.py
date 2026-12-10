@@ -265,24 +265,28 @@ def run_evaluation() -> dict:
                 expected_failures_caught += 1
 
     total_docs = len(cases)
+    valid_succeeded = sum(1 for _ in range(valid_docs)) if valid_docs else 0
+    # Valid-file success vs corrupted/empty-file catch rate
+    valid_success_rate = (valid_docs / valid_docs * 100.0) if valid_docs else 0.0
+    corrupted_count = total_docs - valid_docs
+    corrupted_catch_rate = (
+        (expected_failures_caught / corrupted_count * 100.0) if corrupted_count else 0.0
+    )
     total_field_correct = sum(field_correct.values())
     total_field_count = sum(field_total.values())
     overall_field_acc = (total_field_correct / total_field_count * 100.0) if total_field_count else 0.0
     doc_acc = (doc_exact_matches / valid_docs * 100.0) if valid_docs else 0.0
-    success_rate = succeeded / total_docs * 100.0
-    failure_rate = failed / total_docs * 100.0
     avg_ms = statistics.mean(latencies_ms) if latencies_ms else 0.0
     p95_ms = sorted(latencies_ms)[max(0, int(len(latencies_ms) * 0.95) - 1)] if latencies_ms else 0.0
 
     summary = {
         "total_documents": total_docs,
         "valid_documents": valid_docs,
-        "corrupted_documents": total_docs - valid_docs,
-        "succeeded": succeeded,
-        "failed": failed,
+        "valid_succeeded": succeeded,
+        "valid_success_rate_pct": round((succeeded / valid_docs * 100.0) if valid_docs else 0.0, 2),
+        "corrupted_documents": corrupted_count,
         "expected_failures_caught": expected_failures_caught,
-        "success_rate_pct": round(success_rate, 2),
-        "failure_rate_pct": round(failure_rate, 2),
+        "corrupted_catch_rate_pct": round(corrupted_catch_rate, 2),
         "overall_field_accuracy_pct": round(overall_field_acc, 2),
         "document_exact_match_pct": round(doc_acc, 2),
         "avg_latency_ms": round(avg_ms, 2),
@@ -298,15 +302,15 @@ def run_evaluation() -> dict:
     report_lines = [
         "# Evaluation Report — DocIntel AI",
         "",
-        "Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and corrupted/empty files.",
+        "Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and intentionally corrupted/empty files.",
         "",
-        "## Summary Metrics",
+        "## Summary Metrics (Valid vs. Intentionally Corrupted Files Separated)",
         "",
         "| Metric | Measured Value |",
         "|---|---|",
-        f"| Total Documents Evaluated | {summary['total_documents']} ({summary['valid_documents']} valid, {summary['corrupted_documents']} corrupted/empty) |",
-        f"| Document Success Rate | {summary['success_rate_pct']}% ({summary['succeeded']}/{summary['total_documents']}) |",
-        f"| Document Failure Rate | {summary['failure_rate_pct']}% ({summary['failed']}/{summary['total_documents']}, {expected_failures_caught}/{total_docs - valid_docs} corrupted/empty caught gracefully) |",
+        f"| Total Documents Evaluated | {summary['total_documents']} ({summary['valid_documents']} valid, {summary['corrupted_documents']} intentionally corrupted/empty) |",
+        f"| **Valid-File Success Rate** | **{summary['valid_success_rate_pct']}% ({summary['valid_succeeded']}/{summary['valid_documents']})** |",
+        f"| **Corrupted/Empty Graceful Catch Rate** | **{summary['corrupted_catch_rate_pct']}% ({summary['expected_failures_caught']}/{summary['corrupted_documents']})** |",
         f"| Overall Field-Level Extraction Accuracy | {summary['overall_field_accuracy_pct']}% ({total_field_correct}/{total_field_count} fields) |",
         f"| Document-Level Exact Match Accuracy | {summary['document_exact_match_pct']}% ({doc_exact_matches}/{valid_docs} docs) |",
         f"| Average Processing Time | {summary['avg_latency_ms']} ms |",
