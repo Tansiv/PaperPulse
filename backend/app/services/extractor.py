@@ -15,7 +15,7 @@ from ..schemas import ExtractedInvoiceSchema, LineItemSchema
 
 logger = logging.getLogger(__name__)
 
-EXTRACTION_SYSTEM_PROMPT = """You are a precise financial document information extraction engine.
+EXTRACTION_SYSTEM_PROMPT = """You are a Senior Financial Data Analyst specializing in high-precision document intelligence.
 Extract structured invoice data from the provided document text.
 
 CRITICAL RULES:
@@ -24,7 +24,9 @@ CRITICAL RULES:
 3. If a field is missing, unreadable, or uncertain, set it to null. NEVER invent, guess, or hallucinate values.
 4. Normalize dates to YYYY-MM-DD when unambiguous.
 5. Normalize numbers to plain floats (no currency symbols or commas).
-5. Return ONLY a valid JSON object with this exact schema:
+6. Verify line-item arithmetic (quantity × unit price = amount) when values are present, but never repair or invent a value.
+7. Support invoice, receipt, statement, PDF, image, spreadsheet, DOCX, and TXT content.
+8. Return ONLY a valid JSON object with this exact schema:
 {
   "invoice_number": string | null,
   "invoice_date": string | null,
@@ -456,6 +458,8 @@ def _extract_via_openai(text: str) -> ExtractedInvoiceSchema:
 
 
 def _extract_via_gemini(text: str) -> ExtractedInvoiceSchema:
+    if not settings.GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{settings.GEMINI_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
@@ -478,7 +482,9 @@ def _extract_via_gemini(text: str) -> ExtractedInvoiceSchema:
     with httpx.Client(timeout=45.0) as client:
         resp = client.post(url, json=payload)
         resp.raise_for_status()
-        candidates = resp.json()["candidates"]
+        candidates = resp.json().get("candidates") or []
+        if not candidates:
+            raise ValueError("Gemini returned no candidates")
         content = candidates[0]["content"]["parts"][0]["text"]
         parsed = json.loads(content)
         parsed["extraction_method"] = f"gemini:{settings.GEMINI_MODEL}"
@@ -489,23 +495,25 @@ def _extract_via_gemini(text: str) -> ExtractedInvoiceSchema:
 def extract_invoice_info(
     text: str, spreadsheet_tables: list[dict[str, Any]] | None = None
 ) -> ExtractedInvoiceSchema:
-    """Extract structured invoice data using spreadsheets, LLM API (if configured), or deterministic parser."""
-    if spreadsheet_tables:
-        sheet_result = _extract_from_spreadsheets(spreadsheet_tables)
-        if sheet_result is not None:
-            return sheet_result
-
+    """Extract using the configured AI provider, with grounded local fallback."""
     provider = settings.LLM_PROVIDER.lower()
-    if provider == "openai" or (provider == "auto" and settings.OPENAI_API_KEY):
-        try:
-            return _extract_via_openai(text)
-        except Exception as exc:
-            logger.warning("OpenAI extraction failed, falling back to deterministic: %s", exc)
-
+    # Gemini is preferred when configured so every valid format follows the
+    # same Senior Financial Data Analyst prompt, including spreadsheets.
     if provider == "gemini" or (provider == "auto" and settings.GEMINI_API_KEY):
         try:
             return _extract_via_gemini(text)
         except Exception as exc:
-            logger.warning("Gemini extraction failed, falling back to deterministic: %s", exc)
+            logger.warning("Gemini extraction failed, falling back to local extraction: %s", exc)
+
+    if provider == "openai" or (provider == "auto" and settings.OPENAI_API_KEY):
+        try:
+            return _extract_via_openai(text)
+        except Exception as exc:
+            logger.warning("OpenAI extraction failed, falling back to local extraction: %s", exc)
+
+    if spreadsheet_tables:
+        sheet_result = _extract_from_spreadsheets(spreadsheet_tables)
+        if sheet_result is not None:
+            return sheet_result
 
     return extract_deterministic(text)

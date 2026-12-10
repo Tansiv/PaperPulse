@@ -11,7 +11,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    APP_NAME: str = "DocIntel AI - Document Intelligence System"
+    APP_NAME: str = "PaperPulse - Document Intelligence System"
     APP_VERSION: str = "1.0.0"
 
     # Storage & Database
@@ -47,8 +47,13 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
     ]
     API_KEY: str | None = None  # Optional bearer/header API key for production
+    ENVIRONMENT: str = "development"
+    # Production format: JSON object mapping opaque bearer tokens to stable user IDs.
+    USER_TOKENS: dict[str, str] = {}
 
 
 settings = Settings()

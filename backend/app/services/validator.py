@@ -20,6 +20,7 @@ def validate_invoice(
     extracted: ExtractedInvoiceSchema,
     db: Session | None = None,
     current_doc_id: str | None = None,
+    owner_id: str | None = None,
 ) -> tuple[list[ValidationIssueSchema], str, bool]:
     """
     Validate extracted invoice fields, arithmetic, and duplicates.
@@ -41,7 +42,9 @@ def validate_invoice(
             issues.append(
                 ValidationIssueSchema(
                     code="MISSING_FIELD",
-                    severity="error",
+                    # Missing extraction data requires review; it does not prove that
+                    # the uploaded file or its financial values are invalid.
+                    severity="warning",
                     field=field,
                     message=msg,
                 )
@@ -178,6 +181,8 @@ def validate_invoice(
             func.lower(Document.invoice_number) == extracted.invoice_number.strip().lower(),
             Document.status == "completed",
         )
+        if owner_id is not None:
+            query = query.filter(Document.owner_id == owner_id)
         if current_doc_id:
             query = query.filter(Document.id != current_doc_id)
         duplicates = query.all()
@@ -225,11 +230,15 @@ def _doc_category(file_type: str) -> str:
     return "spreadsheet"
 
 
-def cross_verify_documents(db: Session) -> CrossVerifyResponse:
+def cross_verify_documents(db: Session, owner_id: str | None = None) -> CrossVerifyResponse:
     """Perform PDF-PDF and PDF-Excel/CSV cross-verification across completed documents."""
+    query = db.query(Document).filter(
+        Document.status == "completed", Document.invoice_number.isnot(None)
+    )
+    if owner_id is not None:
+        query = query.filter(Document.owner_id == owner_id)
     docs = (
-        db.query(Document)
-        .filter(Document.status == "completed", Document.invoice_number.isnot(None))
+        query
         .order_by(Document.created_at.asc())
         .all()
     )

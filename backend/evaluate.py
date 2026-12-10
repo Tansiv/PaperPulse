@@ -1,4 +1,4 @@
-"""Harder multi-format labeled dataset generator and evaluation benchmark for DocIntel AI."""
+"""Harder multi-format labeled dataset generator and evaluation benchmark for PaperPulse."""
 
 from __future__ import annotations
 
@@ -222,8 +222,8 @@ def run_evaluation() -> dict:
     field_correct = {f: 0 for f in fields}
     field_total = {f: 0 for f in fields}
     doc_exact_matches = 0
-    valid_docs = 0
-    succeeded = 0
+    valid_docs = sum(1 for case in cases if case["truth"] is not None)
+    valid_succeeded = 0
     failed = 0
     expected_failures_caught = 0
     latencies_ms: list[float] = []
@@ -238,10 +238,8 @@ def run_evaluation() -> dict:
             elapsed = (time.perf_counter() - t0) * 1000.0
             latencies_ms.append(elapsed)
             per_format_latencies.setdefault(case["format"], []).append(elapsed)
-            succeeded += 1
-
             if case["truth"]:
-                valid_docs += 1
+                valid_succeeded += 1
                 all_ok = True
                 for f in fields:
                     field_total[f] += 1
@@ -265,10 +263,8 @@ def run_evaluation() -> dict:
                 expected_failures_caught += 1
 
     total_docs = len(cases)
-    valid_succeeded = sum(1 for _ in range(valid_docs)) if valid_docs else 0
     # Valid-file success vs corrupted/empty-file catch rate
-    valid_success_rate = (valid_docs / valid_docs * 100.0) if valid_docs else 0.0
-    corrupted_count = total_docs - valid_docs
+    corrupted_count = sum(1 for case in cases if case["expect_fail"])
     corrupted_catch_rate = (
         (expected_failures_caught / corrupted_count * 100.0) if corrupted_count else 0.0
     )
@@ -282,8 +278,8 @@ def run_evaluation() -> dict:
     summary = {
         "total_documents": total_docs,
         "valid_documents": valid_docs,
-        "valid_succeeded": succeeded,
-        "valid_success_rate_pct": round((succeeded / valid_docs * 100.0) if valid_docs else 0.0, 2),
+        "valid_succeeded": valid_succeeded,
+        "valid_success_rate_pct": round((valid_succeeded / valid_docs * 100.0) if valid_docs else 0.0, 2),
         "corrupted_documents": corrupted_count,
         "expected_failures_caught": expected_failures_caught,
         "corrupted_catch_rate_pct": round(corrupted_catch_rate, 2),
@@ -300,7 +296,7 @@ def run_evaluation() -> dict:
     }
 
     report_lines = [
-        "# Evaluation Report — DocIntel AI",
+        "# Evaluation Report — PaperPulse",
         "",
         "Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and intentionally corrupted/empty files.",
         "",
@@ -343,3 +339,4 @@ def run_evaluation() -> dict:
 
 if __name__ == "__main__":
     run_evaluation()
+

@@ -1,6 +1,8 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,6 +14,11 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  BarChart3,
+  Files,
+  LayoutDashboard,
+  Settings,
+  Trash2,
   Upload,
   X,
   XCircle,
@@ -22,7 +29,9 @@ import {
   DocumentSummary,
   StatsResponse,
   fetchDocumentDetail,
+  listDocuments,
   fetchStats,
+  deleteDocument,
   reprocessDocument,
   reprocessFailed,
   runCrossVerify,
@@ -40,7 +49,7 @@ function StatusBadge({ status }: { status: string }) {
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
+      className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize border ${
         styles[status] || "bg-slate-100 text-slate-700 border-slate-200"
       }`}
     >
@@ -58,14 +67,14 @@ function ValidationBadge({
 }) {
   if (status === "valid" && !needsReview) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
         <CheckCircle2 className="w-3 h-3" /> Valid
       </span>
     );
   }
   if (status === "needs_review" || needsReview) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
         <AlertTriangle className="w-3 h-3" /> {status === "invalid" ? "Invalid" : "Review"}
       </span>
     );
@@ -88,9 +97,11 @@ function FileIcon({ type }: { type: string }) {
   return <FileText className="w-4 h-4 text-blue-600 shrink-0" />;
 }
 
-export default function HomePage() {
+function DashboardPage() {
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [docs, setDocs] = useState<Array<{ score: number | null; document: DocumentSummary }>>([]);
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<string>>(new Set());
+  const [deletingDocuments, setDeletingDocuments] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<DocumentDetail | null>(null);
   const [activeTab, setActiveTab] = useState<"fields" | "validation" | "text" | "history">("fields");
 
@@ -136,8 +147,10 @@ export default function HomePage() {
       ]);
       setStats(s);
       setDocs(res.results);
+      const visibleIds = new Set(res.results.map(({ document }) => document.id));
+      setSelectedDocumentIds((current) => new Set([...current].filter((id) => visibleIds.has(id))));
     } catch (err) {
-      console.error("Failed to fetch documents", err);
+      setBanner({ type: "err", text: `Could not refresh workspace data: ${String(err)}` });
     }
   }, [query, searchMode, statusFilter, reviewOnly]);
 
@@ -191,6 +204,54 @@ export default function HomePage() {
     }
   };
 
+  const toggleDocumentSelection = (id: string) => {
+    setSelectedDocumentIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectVisibleDocuments = () => {
+    const visibleIds = docs.map(({ document }) => document.id);
+    setSelectedDocumentIds((current) => {
+      const next = new Set(current);
+      if (visibleIds.every((id) => next.has(id))) visibleIds.forEach((id) => next.delete(id));
+      else visibleIds.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+
+  const handleDeleteSelected = async () => {
+    const ids = Array.from(selectedDocumentIds);
+    if (!ids.length || deletingDocuments) return;
+    const confirmed = window.confirm(`Permanently delete ${ids.length} selected file${ids.length === 1 ? "" : "s"}?`);
+    if (!confirmed) return;
+
+    setDeletingDocuments(true);
+    try {
+      const outcomes = await Promise.allSettled(ids.map((id) => deleteDocument(id)));
+      const deletedIds = ids.filter((_, index) => outcomes[index].status === "fulfilled");
+      const failedCount = ids.length - deletedIds.length;
+      setSelectedDocumentIds((current) => {
+        const next = new Set(current);
+        deletedIds.forEach((id) => next.delete(id));
+        return next;
+      });
+      if (selectedDoc && deletedIds.includes(selectedDoc.id)) setSelectedDoc(null);
+      setBanner({
+        type: failedCount ? "err" : "ok",
+        text: failedCount
+          ? `Deleted ${deletedIds.length} file(s); ${failedCount} could not be deleted. Try again or refresh.`
+          : `Deleted ${deletedIds.length} file(s).`,
+      });
+      await loadData();
+    } finally {
+      setDeletingDocuments(false);
+    }
+  };
+
   const handleSaveCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDoc) return;
@@ -219,9 +280,13 @@ export default function HomePage() {
   };
 
   const handleReprocessOne = async (id: string) => {
-    await reprocessDocument(id);
-    setBanner({ type: "ok", text: "Document re-queued for processing." });
-    await loadData();
+    try {
+      await reprocessDocument(id);
+      setBanner({ type: "ok", text: "Document re-queued for processing." });
+      await loadData();
+    } catch (err) {
+      setBanner({ type: "err", text: `Could not reprocess document: ${String(err)}` });
+    }
   };
 
   const handleReprocessAllFailed = async () => {
@@ -243,21 +308,46 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">
-              DI
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold leading-tight">DocIntel AI</h1>
-              <p className="text-xs text-slate-500">
-                Multi-Format OCR, AI Extraction, Validation & Semantic Search
-              </p>
-            </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+      <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
+        <div className="flex items-center gap-2 px-2 mb-8">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+            <Sparkles className="h-4 w-4" />
           </div>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-slate-900">PaperPulse</p>
+            <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">Workspace</p>
+          </div>
+        </div>
+        <nav className="space-y-1 text-sm">
+          <Link href="/" className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2.5 font-semibold text-blue-700">
+            <LayoutDashboard className="h-4 w-4" /> Overview
+          </Link>
+          <Link href="/batch-upload" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-500 hover:bg-slate-50">
+            <Upload className="h-4 w-4" /> Batch Upload
+          </Link>
+          <Link href="/document-inspector" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-500 hover:bg-slate-50">
+            <FileText className="h-4 w-4" /> Document Inspector
+          </Link>
+          <Link href="/cross-verification" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-500 hover:bg-slate-50">
+            <GitCompare className="h-4 w-4" /> Cross-verification
+          </Link>
+          <Link href="/semantic-search" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-500 hover:bg-slate-50">
+            <Search className="h-4 w-4" /> Semantic Search
+          </Link>
+        </nav>
+        <div className="mt-auto border-t border-slate-100 pt-3 text-sm">
+          <div className="mt-3 rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] font-semibold text-slate-700">AI extraction active</p>
+            <p className="mt-1 text-[10px] leading-4 text-slate-500">Securely review and validate every uploaded file.</p>
+          </div>
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+      {/* Header */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+          <div className="text-xs text-slate-400">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div>
 
           <div className="flex items-center gap-2">
             <button
@@ -295,7 +385,7 @@ export default function HomePage() {
         )}
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Total Documents</p>
             <p className="text-2xl font-bold mt-1">{stats?.total ?? 0}</p>
@@ -326,7 +416,29 @@ export default function HomePage() {
                 : "—"}
             </p>
           </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <p className="text-xs text-slate-500">Success Rate</p>
+            <p className="text-2xl font-bold text-indigo-700 mt-1">{stats?.success_rate_pct ?? 0}%</p>
+          </div>
         </div>
+
+        <section className="grid md:grid-cols-2 gap-3">
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <h2 className="text-sm font-semibold mb-3">Uploads by file type</h2>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(stats?.file_types ?? {}).length ? Object.entries(stats?.file_types ?? {}).map(([type, count]) => (
+                <span key={type} className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700">{type.toUpperCase()}: {count}</span>
+              )) : <span className="text-sm text-slate-500">No uploads yet</span>}
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <h2 className="text-sm font-semibold mb-3">Recent uploads</h2>
+            <ul className="space-y-2">
+              {(stats?.recent_uploads ?? []).map((file) => <li key={file.id} className="flex justify-between gap-3 text-sm"><span className="truncate">{file.filename}</span><span className="shrink-0 text-slate-500">{file.file_type.toUpperCase()} · {file.status}</span></li>)}
+              {!stats?.recent_uploads?.length && <li className="text-sm text-slate-500">No recent uploads</li>}
+            </ul>
+          </div>
+        </section>
 
         {/* Drag & Drop Upload */}
         <div
@@ -351,7 +463,7 @@ export default function HomePage() {
             ref={fileInputRef}
             type="file"
             multiple
-            accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv"
+            accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv,.docx,.txt"
             className="hidden"
             onChange={(e) => e.target.files && handleUpload(e.target.files)}
           />
@@ -362,7 +474,7 @@ export default function HomePage() {
               : "Drop multiple invoices, receipts, or spreadsheets here — or click to browse"}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            Supports PDF (digital & scanned), JPG, PNG, TIFF, XLSX, XLS, and CSV
+            Supports PDF (digital & scanned), JPG, PNG, TIFF, XLSX, XLS, CSV, DOCX, and TXT
           </p>
         </div>
 
@@ -399,7 +511,8 @@ export default function HomePage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-sm border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
+            aria-label="Filter documents by processing status"
+            className="text-sm"
           >
             <option value="">All Statuses</option>
             <option value="completed">Completed</option>
@@ -422,10 +535,44 @@ export default function HomePage() {
         {/* Main Split View: Document Table + Inspector */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className={`${selectedDoc ? "lg:col-span-7" : "lg:col-span-12"} bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <p className="text-sm text-slate-600">
+                {selectedDocumentIds.size ? <><span className="font-semibold text-slate-900">{selectedDocumentIds.size}</span> file(s) selected</> : "Select files to manage them"}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={selectVisibleDocuments}
+                  disabled={!docs.length || deletingDocuments}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {docs.length && docs.every(({ document }) => selectedDocumentIds.has(document.id)) ? "Deselect visible" : "Select visible"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteSelected}
+                  disabled={!selectedDocumentIds.size || deletingDocuments}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {deletingDocuments ? "Deleting..." : `Delete selected${selectedDocumentIds.size ? ` (${selectedDocumentIds.size})` : ""}`}
+                </button>
+              </div>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
+                    <th className="w-10 px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all visible files"
+                        checked={docs.length > 0 && docs.every(({ document }) => selectedDocumentIds.has(document.id))}
+                        onChange={selectVisibleDocuments}
+                        disabled={!docs.length || deletingDocuments}
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                    </th>
                     <th className="px-4 py-3">Document</th>
                     <th className="px-4 py-3">Invoice #</th>
                     <th className="px-4 py-3">Supplier</th>
@@ -438,7 +585,7 @@ export default function HomePage() {
                 <tbody className="divide-y divide-slate-100">
                   {docs.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                      <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
                         No documents found. Upload files above to begin processing.
                       </td>
                     </tr>
@@ -447,10 +594,20 @@ export default function HomePage() {
                       <tr
                         key={d.id}
                         onClick={() => openDocument(d.id)}
-                        className={`cursor-pointer hover:bg-slate-50 transition ${
+                        className={`cursor-pointer transition ${selectedDocumentIds.has(d.id) ? "bg-rose-50/40" : "hover:bg-slate-50"} ${
                           selectedDoc?.id === d.id ? "bg-indigo-50/50" : ""
                         }`}
                       >
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${d.filename}`}
+                            checked={selectedDocumentIds.has(d.id)}
+                            onChange={() => toggleDocumentSelection(d.id)}
+                            disabled={deletingDocuments}
+                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          />
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <FileIcon type={d.file_type} />
@@ -818,6 +975,78 @@ export default function HomePage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
+
+function WorkspaceShell({ children, active }: { children: React.ReactNode; active: string }) {
+  const links = [
+    ["/", "Dashboard", LayoutDashboard],
+    ["/batch-upload", "Batch Upload", Upload],
+    ["/document-inspector", "Document Inspector", FileText],
+    ["/cross-verification", "Cross-verification", GitCompare],
+    ["/semantic-search", "Semantic Search", Search],
+  ] as const;
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+      <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
+        <Link href="/" className="mb-8 flex items-center gap-2 px-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm"><Sparkles className="h-4 w-4" /></span>
+          <span><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
+        </Link>
+        <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
+        <nav className="space-y-1 text-sm">
+          {links.map(([href, label, Icon]) => <Link key={href} href={href} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${active === href ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-500 hover:bg-slate-50"}`}><Icon className="h-4 w-4" />{label}</Link>)}
+        </nav>
+        <div className="mt-auto border-t border-slate-100 pt-4 text-xs text-slate-500"><p className="px-3">Help & documentation</p><div className="mt-4 rounded-xl bg-slate-50 p-3"><b className="text-slate-700">PaperPulse workspace</b><p className="mt-1">Document intelligence</p></div></div>
+      </aside>
+      <main className="min-w-0 flex-1">
+        <header className="flex h-[68px] items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8"><div className="text-xs text-slate-400">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></header>
+        <div className="mx-auto max-w-[1320px] p-5 sm:p-8">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
+  return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">{eyebrow}</p><h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-slate-500">{description}</p></div>{action}</div>;
+}
+
+function BatchUploadPage() {
+  const [files, setFiles] = useState<File[]>([]); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
+  const submit = async () => { if (!files.length) return; setBusy(true); setMessage(""); try { const result = await uploadFiles(files); setMessage(result.message); setFiles([]); } catch (e) { setMessage(String(e)); } finally { setBusy(false); } };
+  return <WorkspaceShell active="/batch-upload"><PageHeading eyebrow="Document intake" title="Batch upload" description="Upload multiple files and follow each document through the processing pipeline." action={<Link href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600">Upload history</Link>} /><div className="rounded-2xl border border-dashed border-blue-300 bg-blue-50/30 p-10 text-center"><Upload className="mx-auto h-8 w-8 text-blue-600" /><h2 className="mt-4 text-lg font-semibold">Drag and drop your files here</h2><p className="mt-2 text-sm text-slate-500">Up to 100 files at once | 250 MB maximum per file</p><input id="batch-files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv,.docx,.txt" className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files || []))} /><label htmlFor="batch-files" className="mt-5 inline-flex cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Browse files</label><p className="mt-4 text-xs text-slate-400">PDF | JPG | PNG | TIFF | XLSX | XLS | CSV | DOCX | TXT</p></div>{files.length > 0 && <div className="mt-5 rounded-xl border border-slate-200 bg-white p-5"><p className="font-semibold">{files.length} files ready</p><ul className="mt-3 space-y-2 text-sm text-slate-600">{files.map((file) => <li key={file.name} className="flex justify-between"><span>{file.name}</span><span>{Math.ceil(file.size / 1024)} KB</span></li>)}</ul><button onClick={submit} disabled={busy} className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Uploading..." : "Start processing"}</button></div>}{message && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}</WorkspaceShell>;
+}
+
+function SemanticSearchPage() {
+  const [query, setQuery] = useState(""); const [results, setResults] = useState<Array<{ score: number | null; document: DocumentSummary }>>([]); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const run = async () => { if (!query.trim()) return; setBusy(true); setError(""); try { const data = await searchDocuments({ q: query.trim(), mode: "semantic" }); setResults(data.results); } catch (e) { setError(String(e)); } finally { setBusy(false); } };
+  return <WorkspaceShell active="/semantic-search"><PageHeading eyebrow="Document discovery" title="Search hub" description="Find specific records or search by meaning across your indexed documents." action={<button onClick={run} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">Search</button>} /><div className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex gap-3"><input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run()} placeholder="Search invoices by meaning..." className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500" /><button onClick={run} disabled={busy} className="rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700">{busy ? "Searching..." : "AI semantic search"}</button></div></div>{error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">Search failed: {error}</p>}<div className="mt-5 space-y-3">{results.map(({ document: d, score }) => <Link href={`/document-inspector?id=${d.id}`} key={d.id} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-blue-300"><div className="flex justify-between"><b>{d.filename}</b><span className="text-xs text-blue-600">{score ? `${Math.round(score * 100)}% match` : "Indexed"}</span></div><p className="mt-2 text-sm text-slate-500">{d.supplier_name || "Unknown supplier"} | {d.file_type.toUpperCase()} | {d.status}</p></Link>)}{!results.length && <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500">{busy ? "Searching your documents..." : query ? "No matching documents found." : "Enter a query to search your processed documents."}</div>}</div></WorkspaceShell>;
+}
+function CrossVerificationPage() {
+  const [data, setData] = useState<CrossVerifyResponse | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const run = async () => { setBusy(true); setError(""); try { setData(await runCrossVerify()); } catch (e) { setError(String(e)); } finally { setBusy(false); } };
+  useEffect(() => { void run(); }, []);
+  return <WorkspaceShell active="/cross-verification"><PageHeading eyebrow="Audit workspace" title="Cross-verification" description="Compare completed invoices against related PDFs, spreadsheets, or receipts." action={<button onClick={run} disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Checking..." : "Refresh comparison"}</button>} />{error && <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">Could not load comparisons: {error}</p>}<div className="grid grid-cols-3 gap-3"><Metric label="Matched records" value={data?.matched_pairs ?? 0} /><Metric label="Open discrepancies" value={data?.discrepancy_count ?? 0} /><Metric label="Invoices checked" value={data ? data.total_invoices_checked : "-"} /></div><div className="mt-5 rounded-xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Invoice cross-check</h2><div className="mt-4 space-y-3">{data?.discrepancies.map((d, i) => <div key={i} className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm"><b>{d.invoice_number} | {d.field}</b><p className="mt-1 text-amber-800">{d.message}</p><div className="mt-2 grid gap-1 text-xs text-slate-600 sm:grid-cols-2"><span>{d.doc_a_filename}: {String(d.value_a ?? "-")}</span><span>{d.doc_b_filename}: {String(d.value_b ?? "-")}</span></div></div>)}{busy && <p className="py-8 text-center text-sm text-slate-500">Comparing completed documents...</p>}{!busy && data && data.matched_pairs === 0 && <p className="py-12 text-center text-sm text-slate-500">No comparable invoice pairs yet. Upload and process two or more documents that share an invoice number.</p>}{!busy && data && data.matched_pairs > 0 && !data.discrepancies.length && <p className="py-12 text-center text-sm text-emerald-700">{data.matched_pairs} document pairs checked. No discrepancies found.</p>}</div></div></WorkspaceShell>;
+}
+function Metric({ label, value }: { label: string; value: string | number }) { return <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{value}</p></div>; }
+
+function InspectorPage() {
+  const [id, setId] = useState(""); const [doc, setDoc] = useState<DocumentDetail | null>(null); const [docs, setDocs] = useState<DocumentSummary[]>([]); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const selectDocument = async (value: string) => { setId(value); setDoc(null); setError(""); if (!value) return; setBusy(true); try { setDoc(await fetchDocumentDetail(value)); } catch (e) { setError(String(e)); } finally { setBusy(false); } };
+  useEffect(() => { let alive = true; const selected = new URLSearchParams(window.location.search).get("id") || ""; listDocuments().then((items) => { if (!alive) return; setDocs(items); if (selected) void selectDocument(selected); }).catch((e) => { if (alive) setError(String(e)); }); return () => { alive = false; }; }, []);
+  return <WorkspaceShell active="/document-inspector"><PageHeading eyebrow="Document review" title="Document inspector" description={doc ? `${doc.filename} - ${doc.page_count} pages` : "Select an uploaded file to review extracted fields, validation, and source text."} action={<Link href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600">Back to files</Link>} /><div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"><label htmlFor="inspect-select" className="text-sm font-medium">Document</label><select id="inspect-select" aria-label="Choose a document to inspect" value={id} onChange={(e) => void selectDocument(e.target.value)} className="min-w-0 flex-1"><option value="">Choose an uploaded document...</option>{docs.map((item) => <option key={item.id} value={item.id}>{item.filename} - {item.status}</option>)}</select></div>{error && <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">Could not load document: {error}</p>}{busy && <p className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">Loading document details...</p>}{!busy && !id && <p className="rounded-xl border border-dashed bg-white p-12 text-center text-sm text-slate-500">No document selected. Choose one above or open it from the dashboard.</p>}{doc && <div className="grid gap-5 lg:grid-cols-[1.2fr_.8fr]"><section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Extracted fields</h2><dl className="mt-4 grid grid-cols-2 gap-3">{[["Invoice #",doc.invoice_number],["Date",doc.invoice_date],["Supplier",doc.supplier_name],["Customer",doc.customer_name],["Subtotal",doc.subtotal],["Tax",doc.tax],["Total",doc.total],["Currency",doc.currency]].map(([label,value])=><div key={String(label)} className="rounded-lg border border-slate-100 bg-slate-50 p-3"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-semibold">{value ?? "-"}</dd></div>)}</dl>{doc.structured_data?.line_items?.length ? <><h3 className="mt-6 font-semibold">Line items</h3><div className="mt-2 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2">Description</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{doc.structured_data.line_items.map((line,i)=><tr key={i} className="border-b border-slate-100"><td className="py-2">{line.description || "-"}</td><td>{line.quantity ?? "-"}</td><td>{line.unit_price ?? "-"}</td><td>{line.amount ?? "-"}</td></tr>)}</tbody></table></div></> : null}</section><section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">Validation</h2><div className="mt-4 space-y-2">{doc.validation_errors.map((issue,i)=><div key={i} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><b>{issue.code}</b><p>{issue.message}</p></div>)}{!doc.validation_errors.length && <p className="text-sm text-emerald-700">No validation issues.</p>}</div></section><section className="rounded-xl border bg-white p-5 lg:col-span-2"><h2 className="font-semibold">Source text by page</h2>{doc.page_texts?.length ? <div className="mt-3 space-y-3">{doc.page_texts.map((page)=><details key={page.page_number} className="rounded-lg border"><summary className="cursor-pointer px-3 py-2 text-sm font-medium">Page {page.page_number} - {page.extraction_method}</summary><pre className="max-h-72 overflow-auto whitespace-pre-wrap border-t p-3 text-xs leading-5 text-slate-600">{page.text_content || "No text extracted for this page."}</pre></details>)}</div> : <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-xs leading-5 text-slate-600">{doc.extracted_text || "No extracted text available."}</pre>}</section></div>}</WorkspaceShell>;
+}
+export default function HomePage() {
+  const pathname = usePathname();
+  if (pathname === "/batch-upload") return <BatchUploadPage />;
+  if (pathname === "/document-inspector") return <InspectorPage />;
+  if (pathname === "/cross-verification") return <CrossVerificationPage />;
+  if (pathname === "/semantic-search") return <SemanticSearchPage />;
+  return <DashboardPage />;
+}
+
+
+
+

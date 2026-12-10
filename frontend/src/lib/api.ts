@@ -1,6 +1,11 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+function authHeaders(extra?: HeadersInit): HeadersInit {
+  const token = typeof window !== "undefined" ? window.sessionStorage.getItem("docintel_access_token") : null;
+  return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
+}
+
 export interface LineItem {
   description: string | null;
   quantity: number | null;
@@ -84,6 +89,9 @@ export interface StatsResponse {
   failed: number;
   needs_review: number;
   avg_processing_time_ms: number | null;
+  file_types: Record<string, number>;
+  success_rate_pct: number;
+  recent_uploads: Array<{ id: string; filename: string; file_type: string; status: string; created_at: string }>;
 }
 
 export interface CrossVerifyDiscrepancy {
@@ -118,7 +126,7 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export async function fetchStats(): Promise<StatsResponse> {
-  const res = await fetch(`${API_BASE}/api/stats`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE}/api/stats`, { cache: "no-store", headers: authHeaders() });
   return handleJson<StatsResponse>(res);
 }
 
@@ -134,6 +142,7 @@ export async function uploadFiles(files: File[]): Promise<{
   const res = await fetch(`${API_BASE}/api/documents/upload`, {
     method: "POST",
     body: form,
+    headers: authHeaders(),
   });
   return handleJson(res);
 }
@@ -159,12 +168,19 @@ export async function searchDocuments(params: {
   }
   const res = await fetch(`${API_BASE}/api/documents/search?${qs.toString()}`, {
     cache: "no-store",
+    headers: authHeaders(),
   });
   return handleJson(res);
 }
 
+export async function listDocuments(limit = 100): Promise<DocumentSummary[]> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  const res = await fetch(`${API_BASE}/api/documents?${qs}`, { cache: "no-store", headers: authHeaders() });
+  return handleJson<DocumentSummary[]>(res);
+}
+
 export async function fetchDocumentDetail(id: string): Promise<DocumentDetail> {
-  const res = await fetch(`${API_BASE}/api/documents/${id}`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE}/api/documents/${id}`, { cache: "no-store", headers: authHeaders() });
   return handleJson<DocumentDetail>(res);
 }
 
@@ -174,7 +190,7 @@ export async function saveCorrections(
 ): Promise<DocumentDetail> {
   const res = await fetch(`${API_BASE}/api/documents/${id}/corrections`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   return handleJson<DocumentDetail>(res);
@@ -183,6 +199,7 @@ export async function saveCorrections(
 export async function reprocessDocument(id: string): Promise<DocumentSummary> {
   const res = await fetch(`${API_BASE}/api/documents/${id}/reprocess`, {
     method: "POST",
+    headers: authHeaders(),
   });
   return handleJson<DocumentSummary>(res);
 }
@@ -193,11 +210,23 @@ export async function reprocessFailed(): Promise<{
 }> {
   const res = await fetch(`${API_BASE}/api/documents/reprocess-failed`, {
     method: "POST",
+    headers: authHeaders(),
   });
   return handleJson(res);
 }
 
+export async function deleteDocument(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/documents/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `HTTP ${res.status}`);
+  }
+}
+
 export async function runCrossVerify(): Promise<CrossVerifyResponse> {
-  const res = await fetch(`${API_BASE}/api/cross-verify`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE}/api/cross-verify`, { cache: "no-store", headers: authHeaders() });
   return handleJson<CrossVerifyResponse>(res);
 }

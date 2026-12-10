@@ -120,7 +120,7 @@ def run_document_pipeline(document_id: str) -> None:
 
         # 3. Validation
         issues, val_status, needs_review = validate_invoice(
-            extracted, db=db, current_doc_id=doc.id
+            extracted, db=db, current_doc_id=doc.id, owner_id=doc.owner_id
         )
         used_ocr = any(p.extraction_method == "ocr" for p in processed.pages)
         if used_ocr and (

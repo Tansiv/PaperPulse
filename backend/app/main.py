@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -45,6 +46,21 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing X-API-Key",
         )
+
+
+def get_current_user(authorization: str | None = Header(default=None)) -> str:
+    """Resolve a user from a configured opaque bearer token; require it in production."""
+    if not settings.USER_TOKENS:
+        if settings.ENVIRONMENT.lower() == "production":
+            raise HTTPException(status_code=503, detail="User authentication is not configured")
+        return "local"
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Bearer authentication required")
+    for configured_token, user_id in settings.USER_TOKENS.items():
+        if hmac.compare_digest(token, configured_token):
+            return user_id
+    raise HTTPException(status_code=401, detail="Invalid bearer token")
 
 
 @asynccontextmanager
@@ -158,24 +174,35 @@ def health_check():
 
 
 @app.get("/api/stats")
-def get_stats(db: Session = Depends(get_db)):
-    total = db.query(func.count(Document.id)).scalar() or 0
-    queued = db.query(func.count(Document.id)).filter(Document.status == "queued").scalar() or 0
+def get_stats(db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    owned = db.query(Document).filter(Document.owner_id == owner_id)
+    total = owned.with_entities(func.count(Document.id)).scalar() or 0
+    queued = owned.filter(Document.status == "queued").count()
     processing = (
-        db.query(func.count(Document.id)).filter(Document.status == "processing").scalar() or 0
+        owned.filter(Document.status == "processing").count()
     )
     completed = (
-        db.query(func.count(Document.id)).filter(Document.status == "completed").scalar() or 0
+        owned.filter(Document.status == "completed").count()
     )
-    failed = db.query(func.count(Document.id)).filter(Document.status == "failed").scalar() or 0
+    failed = owned.filter(Document.status == "failed").count()
     needs_review = (
-        db.query(func.count(Document.id)).filter(Document.needs_review.is_(True)).scalar() or 0
+        owned.filter(Document.needs_review.is_(True)).count()
     )
     avg_ms = (
-        db.query(func.avg(Document.processing_time_ms))
+        owned.with_entities(func.avg(Document.processing_time_ms))
         .filter(Document.status == "completed")
         .scalar()
     )
+    file_types = dict(
+        db.query(Document.file_type, func.count(Document.id))
+        .filter(Document.owner_id == owner_id)
+        .group_by(Document.file_type)
+        .all()
+    )
+    recent = (
+        owned.order_by(Document.created_at.desc()).limit(5).all()
+    )
+    terminal_count = completed + failed
     return {
         "total": total,
         "queued": queued,
@@ -184,6 +211,13 @@ def get_stats(db: Session = Depends(get_db)):
         "failed": failed,
         "needs_review": needs_review,
         "avg_processing_time_ms": round(float(avg_ms), 1) if avg_ms is not None else None,
+        "file_types": file_types,
+        "success_rate_pct": round((completed / terminal_count * 100), 1) if terminal_count else 0.0,
+        "recent_uploads": [
+            {"id": d.id, "filename": d.filename, "file_type": d.file_type,
+             "status": d.status, "created_at": d.created_at.isoformat()}
+            for d in recent
+        ],
     }
 
 
@@ -195,6 +229,7 @@ def get_stats(db: Session = Depends(get_db)):
 async def upload_documents(
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
+    owner_id: str = Depends(get_current_user),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files provided")
@@ -202,32 +237,60 @@ async def upload_documents(
     batch_id = str(uuid.uuid4())
     max_bytes = settings.MAX_FILE_SIZE_MB * 1024 * 1024
     created_docs: list[Document] = []
+    staged_paths: list[Path] = []
 
     for upload in files:
         safe_name = _sanitize_filename(upload.filename or "document")
         ext = Path(safe_name).suffix.lower()
         doc_id = str(uuid.uuid4())
 
-        content = await upload.read()
-        if len(content) > max_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"File '{safe_name}' exceeds {settings.MAX_FILE_SIZE_MB} MB limit",
-            )
-
-        sha256 = hashlib.sha256(content).hexdigest()
         dest_path = settings.UPLOAD_DIR / f"{doc_id}_{safe_name}"
-        dest_path.write_bytes(content)
-
         is_supported = ext in SUPPORTED_EXTENSIONS
+        if not is_supported:
+            for staged in staged_paths:
+                staged.unlink(missing_ok=True)
+            raise HTTPException(status_code=415, detail=f"Unsupported file extension: {ext or '(none)'}")
+        accepted_mimes = {
+            ".pdf": {"application/pdf", "application/octet-stream"},
+            ".docx": {"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/octet-stream", "application/zip"},
+            ".xlsx": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "application/zip"},
+            ".xls": {"application/vnd.ms-excel", "application/octet-stream"},
+            ".csv": {"text/csv", "application/csv", "application/vnd.ms-excel", "text/plain", "application/octet-stream"},
+            ".txt": {"text/plain", "application/octet-stream"},
+            ".jpg": {"image/jpeg", "application/octet-stream"}, ".jpeg": {"image/jpeg", "application/octet-stream"},
+            ".png": {"image/png", "application/octet-stream"}, ".tif": {"image/tiff", "application/octet-stream"}, ".tiff": {"image/tiff", "application/octet-stream"},
+        }
+        mime = (upload.content_type or "application/octet-stream").lower()
+        if mime not in accepted_mimes.get(ext, set()):
+            for staged in staged_paths:
+                staged.unlink(missing_ok=True)
+            raise HTTPException(status_code=415, detail=f"Content type '{mime}' does not match {ext}")
+
+        digest = hashlib.sha256()
+        size = 0
+        try:
+            with dest_path.open("wb") as target:
+                while chunk := await upload.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise HTTPException(status_code=413, detail=f"File '{safe_name}' exceeds {settings.MAX_FILE_SIZE_MB} MB limit")
+                    digest.update(chunk)
+                    target.write(chunk)
+        except Exception:
+            dest_path.unlink(missing_ok=True)
+            for staged in staged_paths:
+                staged.unlink(missing_ok=True)
+            raise
+        staged_paths.append(dest_path)
         doc = Document(
             id=doc_id,
             batch_id=batch_id,
+            owner_id=owner_id,
             filename=safe_name,
             file_path=str(dest_path),
             file_type=ext.lstrip(".") or "unknown",
-            file_size=len(content),
-            sha256=sha256,
+            file_size=size,
+            sha256=digest.hexdigest(),
             status="queued" if is_supported else "failed",
             validation_status="pending" if is_supported else "invalid",
             needs_review=not is_supported,
@@ -241,7 +304,7 @@ async def upload_documents(
                 stage="upload",
                 status="success" if is_supported else "failed",
                 message=(
-                    f"Uploaded {safe_name} ({len(content)} bytes)"
+                    f"Uploaded {safe_name} ({size} bytes)"
                     if is_supported
                     else f"Rejected unsupported extension '{ext}'"
                 ),
@@ -249,7 +312,13 @@ async def upload_documents(
         )
         created_docs.append(doc)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        for staged in staged_paths:
+            staged.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="Upload metadata could not be saved")
     for doc in created_docs:
         db.refresh(doc)
         if doc.status == "queued":
@@ -271,8 +340,9 @@ def list_documents(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
+    owner_id: str = Depends(get_current_user),
 ):
-    query = db.query(Document)
+    query = db.query(Document).filter(Document.owner_id == owner_id)
     if status_filter:
         query = query.filter(Document.status == status_filter)
     if validation_status:
@@ -304,9 +374,11 @@ def search_docs_endpoint(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
+    owner_id: str = Depends(get_current_user),
 ):
     total, hits = search_documents(
         db,
+        owner_id=owner_id,
         q=q,
         mode=mode,
         status=status_filter,
@@ -335,16 +407,16 @@ def search_docs_endpoint(
 
 
 @app.get("/api/documents/{doc_id}", response_model=DocumentDetailSchema)
-def get_document(doc_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == doc_id).first()
+def get_document(doc_id: str, db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return _to_detail(doc)
 
 
 @app.get("/api/documents/{doc_id}/status")
-def get_document_status(doc_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == doc_id).first()
+def get_document_status(doc_id: str, db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return {
@@ -363,8 +435,9 @@ def apply_manual_corrections(
     doc_id: str,
     payload: ManualCorrectionRequest,
     db: Session = Depends(get_db),
+    owner_id: str = Depends(get_current_user),
 ):
-    doc = db.query(Document).filter(Document.id == doc_id).first()
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -388,7 +461,7 @@ def apply_manual_corrections(
     doc.total = base.total
     doc.currency = base.currency
 
-    issues, val_status, needs_review = validate_invoice(base, db=db, current_doc_id=doc.id)
+    issues, val_status, needs_review = validate_invoice(base, db=db, current_doc_id=doc.id, owner_id=owner_id)
     db.query(ValidationErrorRecord).filter(
         ValidationErrorRecord.document_id == doc.id
     ).delete()
@@ -424,8 +497,8 @@ def apply_manual_corrections(
 
 
 @app.post("/api/documents/{doc_id}/reprocess", response_model=DocumentSummarySchema)
-def reprocess_document(doc_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == doc_id).first()
+def reprocess_document(doc_id: str, db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -447,8 +520,8 @@ def reprocess_document(doc_id: str, db: Session = Depends(get_db)):
 
 
 @app.post("/api/documents/reprocess-failed")
-def reprocess_failed_documents(db: Session = Depends(get_db)):
-    failed_docs = db.query(Document).filter(Document.status == "failed").all()
+def reprocess_failed_documents(db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    failed_docs = db.query(Document).filter(Document.status == "failed", Document.owner_id == owner_id).all()
     for doc in failed_docs:
         doc.status = "queued"
         doc.error_message = None
@@ -468,8 +541,8 @@ def reprocess_failed_documents(db: Session = Depends(get_db)):
 
 
 @app.delete("/api/documents/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_document(doc_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == doc_id).first()
+def delete_document(doc_id: str, db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     file_path = Path(doc.file_path)
@@ -481,5 +554,5 @@ def delete_document(doc_id: str, db: Session = Depends(get_db)):
 
 
 @app.get("/api/cross-verify", response_model=CrossVerifyResponse)
-def cross_verify_endpoint(db: Session = Depends(get_db)):
-    return cross_verify_documents(db)
+def cross_verify_endpoint(db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    return cross_verify_documents(db, owner_id=owner_id)

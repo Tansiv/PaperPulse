@@ -29,6 +29,8 @@ SUPPORTED_EXTENSIONS = {
     ".xlsx",
     ".xls",
     ".csv",
+    ".txt",
+    ".docx",
 }
 
 
@@ -68,7 +70,7 @@ def _get_ocr_engine():
 
 
 def preprocess_image_for_ocr(image_rgb: np.ndarray) -> np.ndarray:
-    """Enhance poor-quality/blurry scans: upscale, denoise, unsharp-mask sharpen, and CLAHE contrast."""
+    """Enhance scans with bounded upscaling, deskewing, denoising and contrast normalization."""
     if image_rgb is None or image_rgb.size == 0:
         raise DocumentProcessingError("Empty image buffer")
 
@@ -82,6 +84,20 @@ def preprocess_image_for_ocr(image_rgb: np.ndarray) -> np.ndarray:
         )
 
     gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY) if len(image_rgb.shape) == 3 else image_rgb
+    # Estimate text-line skew from the foreground pixels and rotate only when
+    # the signal is strong enough to avoid damaging already-correct scans.
+    threshold = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    points = cv2.findNonZero(threshold)
+    if points is not None and len(points) > 80:
+        angle = cv2.minAreaRect(points)[-1]
+        if angle < -45:
+            angle += 90
+        if 0.7 <= abs(angle) <= 12:
+            height, width = gray.shape[:2]
+            matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1.0)
+            gray = cv2.warpAffine(
+                gray, matrix, (width, height), borderMode=cv2.BORDER_REPLICATE
+            )
     denoised = cv2.fastNlMeansDenoising(gray, None, h=6, templateWindowSize=5, searchWindowSize=11)
     # Unsharp mask to crisp up blurry text edges
     blurred = cv2.GaussianBlur(denoised, (0, 0), sigmaX=1.5)
@@ -264,7 +280,7 @@ def process_image(file_path: Path, ext: str) -> ProcessedDocument:
 
 def _dataframe_to_text(sheet_name: str, df: pd.DataFrame) -> str:
     """Convert a DataFrame into readable text preserving headers and rows."""
-    cleaned = df.dropna(how="all").fillna("")
+    cleaned = df.dropna(how="all").dropna(axis=1, how="all").fillna("")
     lines = [f"[Sheet: {sheet_name}]"]
     if not cleaned.empty:
         headers = [str(c) for c in cleaned.columns]
@@ -316,7 +332,7 @@ def process_spreadsheet(file_path: Path, ext: str) -> ProcessedDocument:
                 ocr_confidence=None,
             )
         )
-        cleaned = df.dropna(how="all").fillna("")
+        cleaned = df.dropna(how="all").dropna(axis=1, how="all").fillna("")
         tables.append(
             {
                 "sheet_name": str(sheet_name),
@@ -335,6 +351,43 @@ def process_spreadsheet(file_path: Path, ext: str) -> ProcessedDocument:
     )
 
 
+def process_text_document(file_path: Path, ext: str) -> ProcessedDocument:
+    """Extract plain text from TXT and paragraph/table text from DOCX."""
+    try:
+        if ext == ".txt":
+            raw = file_path.read_bytes()
+            text = None
+            for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+                try:
+                    text = raw.decode(encoding)
+                    break
+                except UnicodeDecodeError:
+                    continue
+            if text is None:
+                raise DocumentProcessingError("Text file encoding is not supported")
+        else:
+            from docx import Document as WordDocument
+
+            document = WordDocument(str(file_path))
+            parts = [p.text for p in document.paragraphs if p.text.strip()]
+            for table in document.tables:
+                parts.extend(" | ".join(cell.text.strip() for cell in row.cells) for row in table.rows)
+            text = "\n".join(parts)
+    except DocumentProcessingError:
+        raise
+    except Exception as exc:
+        raise DocumentProcessingError(f"Failed to parse {ext[1:].upper()} document: {exc}") from exc
+
+    if not text.strip():
+        raise DocumentProcessingError("Document contains no extractable text")
+    return ProcessedDocument(
+        file_type=ext.lstrip("."),
+        page_count=1,
+        full_text=text,
+        pages=[PageResult(page_number=1, extraction_method="digital", text=text)],
+    )
+
+
 def process_document_file(file_path: Path) -> ProcessedDocument:
     """Route a document file to the appropriate processing pipeline."""
     if not file_path.exists() or file_path.stat().st_size == 0:
@@ -348,4 +401,6 @@ def process_document_file(file_path: Path) -> ProcessedDocument:
         return process_pdf(file_path)
     if ext in {".jpg", ".jpeg", ".png", ".tif", ".tiff"}:
         return process_image(file_path, ext)
+    if ext in {".txt", ".docx"}:
+        return process_text_document(file_path, ext)
     return process_spreadsheet(file_path, ext)

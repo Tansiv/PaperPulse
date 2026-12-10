@@ -7,7 +7,7 @@ flowchart LR
     U["Next.js Web UI"] -->|Multipart Upload / REST| API["FastAPI REST API"]
     API -->|Store Raw File| FS["Object / File Storage"]
     API -->|Persist Metadata & Queue| DB["SQLite / PostgreSQL"]
-    API -->|Enqueue Job| WQ["Background Worker Pool / Redis+Queue"]
+    API -->|Submit in-process job| WQ["Bounded ThreadPoolExecutor"]
 
     WQ --> P["Document Processor"]
     P -->|Digital PDF| PYM["PyMuPDF (Batched Pages)"]
@@ -20,14 +20,16 @@ flowchart LR
 
     EXT --> VAL["Validation & Cross-Verification Engine"]
     VAL --> EMB["Semantic Vector Index (384-d Embeddings)"]
-    EMB --> DB
+    EMB -->|Persist vector blob| DB
+    EMB -->|Rank candidates| IDX["Process-local NumPy vector index"]
 ```
 
 ### Key Design Decisions
-1. **Batched PDF Processing (`PDF_PAGE_BATCH_SIZE = 25`)**: Large 1000-page PDFs are iterated in bounded page batches with automatic per-page digital-vs-OCR routing (`PDF_TEXT_THRESHOLD = 30` chars), preventing memory spikes.
+1. **Batched PDF Processing (`PDF_PAGE_BATCH_SIZE = 25`)**: PDF pages are rasterized in batches with automatic per-page digital-vs-OCR routing (`PDF_TEXT_THRESHOLD = 30` chars). Extracted page text and OCR results are retained for persistence, so total memory use still grows with document size.
 2. **Self-Contained OCR (`RapidOCR` + `OpenCV`)**: Uses ONNXRuntime-based OCR with CLAHE contrast enhancement, denoising, and upscaling — no external Tesseract/Poppler system binaries required, while still handling poor-quality scans and multi-frame TIFFs.
 3. **Zero-Hallucination Extraction**: Both LLM prompts and the deterministic fallback return `null` for missing/uncertain fields rather than fabricating values.
 4. **Cross-Verification Engine**: Groups processed documents by `invoice_number` to detect `PDF-PDF` and `PDF-Excel/CSV` discrepancies in totals, tax, dates, and supplier names.
+5. **Job and search limits**: Jobs run in a process-local thread pool, with queued-job recovery at startup. Redis in Compose is not currently connected to the application. Semantic embeddings are stored as database blobs and candidate vectors are ranked in a process-local NumPy index; pgvector is not used by the current search code.
 
 ---
 
@@ -43,6 +45,7 @@ erDiagram
     DOCUMENTS {
         string id PK
         string batch_id
+        string owner_id
         string filename
         string file_type
         int file_size
@@ -101,3 +104,5 @@ erDiagram
         blob vector_blob
     }
 ```
+
+Production requests resolve an owner from an opaque bearer token configured in `USER_TOKENS`. API queries scope records by `documents.owner_id`; unowned legacy rows are hidden in production. SQLite/PostgreSQL migrations add the nullable owner column. Database row-level security is not currently configured, so direct database access must remain restricted to trusted service components.

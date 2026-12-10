@@ -32,6 +32,7 @@ class Document(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     batch_id = Column(String(36), index=True, nullable=True)
+    owner_id = Column(String(128), nullable=True, index=True)
     filename = Column(String(512), nullable=False, index=True)
     file_path = Column(String(1024), nullable=False)
     file_type = Column(String(32), nullable=False, index=True)

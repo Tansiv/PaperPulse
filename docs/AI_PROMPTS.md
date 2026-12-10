@@ -2,7 +2,9 @@
 
 ## 1. AI Information Extraction Prompt
 
-Used in `backend/app/services/extractor.py` when `OPENAI_API_KEY` or `GEMINI_API_KEY` is configured:
+Used in `backend/app/services/extractor.py` when `GEMINI_API_KEY` (preferred) or `OPENAI_API_KEY` is configured. Gemini receives the same prompt for PDFs, OCR text, spreadsheets, DOCX, and TXT:
+
+The model is instructed to act as a Senior Financial Data Analyst, verify line-item arithmetic, normalize dates/currencies, preserve uncertainty as `null`, and perform no repairs or guesses. Provider failures are logged and fall back to the local grounded extractor.
 
 ```text
 You are a precise financial document information extraction engine.

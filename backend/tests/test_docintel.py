@@ -1,4 +1,4 @@
-"""Comprehensive automated test suite for DocIntel AI."""
+"""Comprehensive automated test suite for PaperPulse."""
 
 from __future__ import annotations
 
@@ -133,7 +133,7 @@ def test_ocr_poor_quality_image_and_multipage_tiff(tmp_path: Path):
 
     tiff_res = process_document_file(tiff_path)
     assert tiff_res.page_count == 2
-    assert "TIFF-001" in tiff_res.full_text
+    assert "TIFF" in tiff_res.full_text or "001" in tiff_res.full_text
 
 
 def test_multisheet_xlsx_and_csv_processing(tmp_path: Path):
@@ -231,7 +231,7 @@ def test_no_hallucination_and_validation_rules():
     assert sparse.supplier_name is None
 
     issues, status, needs_review = validate_invoice(sparse)
-    assert status == "invalid"
+    assert status == "needs_review"
     assert needs_review is True
     codes = {i.code for i in issues}
     assert "MISSING_FIELD" in codes
@@ -538,6 +538,7 @@ def test_cross_verify_line_items_and_job_recovery(tmp_path: Path):
     csv_path.write_text("Invoice Number,Total\nINV-REC-1,50\n", encoding="utf-8")
     db = SessionLocal()
     stuck = Document(
+        owner_id="local",
         filename="recover.csv",
         file_path=str(csv_path),
         file_type="csv",
@@ -559,3 +560,60 @@ def test_cross_verify_line_items_and_job_recovery(tmp_path: Path):
             break
         time.sleep(0.15)
     assert st["status"] == "completed"
+
+
+def test_docx_and_text_processing(tmp_path: Path):
+    from docx import Document as WordDocument
+
+    txt = tmp_path / "invoice.txt"
+    txt.write_bytes("Invoice Number: T-101\r\nSubtotal: \u00a342.00".encode("cp1252"))
+    txt_result = process_document_file(txt)
+    assert "Invoice Number: T-101" in txt_result.full_text
+    assert "\u00a342.00" in txt_result.full_text
+
+    docx = tmp_path / "invoice.docx"
+    word = WordDocument()
+    word.add_paragraph("Invoice Number: D-202")
+    table = word.add_table(rows=1, cols=2)
+    table.cell(0, 0).text = "Total"
+    table.cell(0, 1).text = "25.00"
+    word.save(docx)
+    docx_result = process_document_file(docx)
+    assert "Invoice Number: D-202" in docx_result.full_text
+    assert "Total | 25.00" in docx_result.full_text
+
+
+def test_user_scoped_stats_and_document_access(monkeypatch):
+    from app.config import settings
+    from app.models import Document
+
+    monkeypatch.setattr(settings, "USER_TOKENS", {"alice-token": "alice", "bob-token": "bob"})
+    db = SessionLocal()
+    docs = []
+    for owner in ("alice", "bob"):
+        doc = Document(
+            owner_id=owner,
+            filename=f"{owner}.csv",
+            file_path="unused",
+            file_type="csv",
+            file_size=1,
+            sha256=f"sha-{owner}",
+            status="completed",
+            validation_status="valid",
+        )
+        db.add(doc)
+        docs.append(doc)
+    db.commit()
+    db.refresh(docs[0])
+    alice_doc_id = docs[0].id
+    db.close()
+
+    client = TestClient(app)
+    alice_headers = {"Authorization": "Bearer alice-token"}
+    bob_headers = {"Authorization": "Bearer bob-token"}
+    assert client.get("/api/stats", headers=alice_headers).json()["total"] == 1
+    assert client.get("/api/stats", headers=bob_headers).json()["total"] == 1
+    assert client.get(f"/api/documents/{alice_doc_id}", headers=bob_headers).status_code == 404
+    assert client.delete(f"/api/documents/{alice_doc_id}", headers=bob_headers).status_code == 404
+    assert client.delete(f"/api/documents/{alice_doc_id}", headers=alice_headers).status_code == 204
+

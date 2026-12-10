@@ -152,6 +152,7 @@ def upsert_document_embedding(db: Session, doc: Document) -> None:
 def search_documents(
     db: Session,
     *,
+    owner_id: str | None = None,
     q: str | None = None,
     mode: str = "hybrid",
     status: str | None = None,
@@ -168,6 +169,8 @@ def search_documents(
 ) -> tuple[int, list[dict[str, Any]]]:
     """Search and filter documents using keyword, semantic vector index, or hybrid ranking."""
     query = db.query(Document)
+    if owner_id is not None:
+        query = query.filter(Document.owner_id == owner_id)
 
     if status:
         query = query.filter(Document.status == status)

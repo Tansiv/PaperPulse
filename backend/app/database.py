@@ -46,6 +46,23 @@ def init_db() -> None:
                 conn.exec_driver_sql(
                     "ALTER TABLE documents ADD COLUMN ocr_confidence FLOAT"
                 )
+            if "owner_id" not in cols:
+                conn.exec_driver_sql(
+                    "ALTER TABLE documents ADD COLUMN owner_id VARCHAR(128)"
+                )
+            if settings.ENVIRONMENT.lower() != "production":
+                conn.exec_driver_sql(
+                    "UPDATE documents SET owner_id = 'local' WHERE owner_id IS NULL"
+                )
+    else:
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE documents ADD COLUMN IF NOT EXISTS owner_id VARCHAR(128)"
+            )
+            if settings.ENVIRONMENT.lower() != "production":
+                conn.exec_driver_sql(
+                    "UPDATE documents SET owner_id = 'local' WHERE owner_id IS NULL"
+                )
 
 
 def get_db() -> Generator[Session, None, None]:
