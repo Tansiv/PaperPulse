@@ -1,5 +1,7 @@
 # PaperPulse
 
+![PaperPulse app icon](assets/PaperPulse_app_Icon.png)
+
 ### Every document in view. Every number accountable.
 
 PaperPulse turns business documents into reviewable, searchable financial data. Upload invoices, receipts, and supporting files; extract fields with OCR and optional AI; check amounts and duplicates; then review or correct the results in one workspace.

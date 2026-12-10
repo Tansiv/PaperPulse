@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import BrandImage from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -338,7 +339,7 @@ function DashboardPage() {
       <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
         <div className="flex items-center gap-2 px-2 mb-8">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <Sparkles className="h-4 w-4" />
+            <BrandImage src="/paperpulse-icon.png" alt="" width={25} height={25} className="h-7 w-7 object-contain" />
           </div>
           <div>
             <p className="text-sm font-bold tracking-tight text-slate-900">PaperPulse</p>
@@ -1025,7 +1026,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
         <Link href="/" className="mb-8 flex items-center gap-2 px-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm"><Sparkles className="h-4 w-4" /></span>
+          <BrandImage src="/paperpulse-icon.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />
           <span><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
         </Link>
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
