@@ -4,6 +4,10 @@
 
 The Next.js client persists the user's light/dark selection in local storage and applies the theme through a root `data-theme` attribute. Light mode uses cyan with deep-blue text; dark mode uses charcoal and neutral grays with translucent surfaces and backdrop blur. Theme styling is isolated in `frontend/src/app/globals.css` and does not change the API or processing architecture.
 
+### Workspace layout and interaction
+
+The frontend is Next.js/React (there is no Astro app or `astro.config` in this repository). Dashboard and workspace pages share a viewport-height shell: desktop navigation remains visible at the left, and `.workspace-main-scroll` owns vertical scrolling independently of the shell. At narrow viewport widths, the sidebar is replaced by a toggleable slide-over navigation drawer with a backdrop, close control, and Escape-key dismissal. The account section displays the signed-in email and invokes the existing Supabase sign-out flow; the review count remains available on the Document Inspector navigation item. Shared design tokens and button/focus/disabled/hover states live in `frontend/src/app/globals.css`.
+
 ## System Architecture
 
 ```mermaid

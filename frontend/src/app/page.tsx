@@ -18,6 +18,7 @@ import {
   BarChart3,
   Files,
   LayoutDashboard,
+  LogOut,
   Menu,
   Moon,
   Sun,
@@ -43,6 +44,7 @@ import {
   searchDocuments,
   uploadFiles,
 } from "@/lib/api";
+import { usePaperPulseAuth } from "@/components/auth-gate";
 
 function usePaperPulseTheme() {
   const [dark, setDark] = useState(false);
@@ -338,8 +340,8 @@ function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
-      <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
+    <div className="workspace-shell bg-slate-50 text-slate-900">
+      <aside className="workspace-sidebar hidden lg:flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
         <div className="flex items-center gap-2 px-2 mb-8">
           <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
           <div>
@@ -355,7 +357,8 @@ function DashboardPage() {
             <Upload className="h-4 w-4" /> Batch Upload
           </Link>
           <Link href="/document-inspector" className="side-nav-link">
-            <FileText className="h-4 w-4" /> Document Inspector
+            <FileText className="h-4 w-4" /> <span className="flex-1">Document Inspector</span>
+            {!!stats?.needs_review && <span className="sidebar-review-badge" aria-label={`${stats.needs_review} documents need review`}>{stats.needs_review}</span>}
           </Link>
           <Link href="/cross-verification" className="side-nav-link">
             <GitCompare className="h-4 w-4" /> Cross-verification
@@ -364,20 +367,9 @@ function DashboardPage() {
             <Search className="h-4 w-4" /> Semantic Search
           </Link>
         </nav>
-        <div className="mt-auto border-t border-slate-100 pt-3 text-sm">
-          <div className="sidebar-review-card mt-3 rounded-xl p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-800">Review queue</p>
-              <span className="sidebar-queue-count" aria-label={`${stats?.needs_review ?? 0} documents need review`}>{stats?.needs_review ?? "—"}</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">{stats ? (stats.needs_review ? "Documents are waiting for your attention." : "Your documents are up to date.") : "Loading your document status…"}</p>
-            <button type="button" onClick={() => { setReviewOnly(true); document.getElementById("document-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="sidebar-queue-action mt-3 w-full" aria-label="Show documents that need review">
-              <span>{stats?.needs_review ? "Review documents" : "Open document list"}</span><span aria-hidden="true">→</span>
-            </button>
-          </div>
-        </div>
+        <div className="mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
       </aside>
-      <div className="min-w-0 flex-1">
+      <div className="workspace-main-scroll min-w-0 flex-1">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
@@ -404,8 +396,8 @@ function DashboardPage() {
             </button>
           </div>
         </div>
-        {mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["/", "Overview", LayoutDashboard],["/batch-upload", "Batch Upload", Upload],["/document-inspector", "Document Inspector", FileText],["/cross-verification", "Cross-verification", GitCompare],["/semantic-search", "Semantic Search", Search]].map(([href,label,Icon]) => <Link key={String(href)} href={String(href)} onClick={() => setMobileNavOpen(false)} aria-current={pathname === href ? "page" : undefined} className={`side-nav-link${pathname === href ? " is-active" : ""}`}><Icon className="h-4 w-4" />{String(label)}</Link>)}</div></nav>}
       </header>
+      <MobileNavDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} active={pathname} reviewCount={stats?.needs_review ?? 0} />
 
       <main className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
         {banner && (
@@ -1044,8 +1036,8 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
     ["/semantic-search", "Semantic Search", Search],
   ] as const;
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
-      <aside className="hidden lg:flex w-56 shrink-0 min-h-screen flex-col border-r border-slate-200 bg-white px-3 py-5">
+    <div className="workspace-shell bg-slate-50 text-slate-900">
+      <aside className="workspace-sidebar hidden lg:flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
         <Link href="/" className="mb-8 flex items-center gap-2 px-2">
           <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
           <span><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
@@ -1054,14 +1046,45 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
         <nav className="space-y-1 text-sm">
           {links.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={active === href ? "page" : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" />{label}</Link>)}
         </nav>
-        <div className="mt-auto border-t border-slate-100 pt-4 text-xs text-slate-500"><p className="px-3">Help & documentation</p><div className="mt-4 rounded-xl bg-slate-50 p-3"><b className="text-slate-700">PaperPulse workspace</b><p className="mt-1">Document intelligence</p></div></div>
+        <div className="mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
       </aside>
-      <main className="min-w-0 flex-1">
-        <header className="border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div>{mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{links.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>setMobileNavOpen(false)} aria-current={active===href?"page":undefined} className={`side-nav-link${active===href?" is-active":""}`}><Icon className="h-4 w-4" />{label}</Link>)}</div></nav>}</header>
+      <main className="workspace-main-scroll min-w-0 flex-1">
+        <header className="workspace-topbar border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div></header>
+        <MobileNavDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} active={active} />
         <div className="mx-auto max-w-[1320px] p-3 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );
+}
+
+function MobileNavDrawer({ open, onClose, active, reviewCount = 0 }: { open: boolean; onClose: () => void; active: string; reviewCount?: number }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  const links = [["/", "Dashboard", LayoutDashboard], ["/batch-upload", "Batch Upload", Upload], ["/document-inspector", "Document Inspector", FileText], ["/cross-verification", "Cross-verification", GitCompare], ["/semantic-search", "Semantic Search", Search]] as const;
+  return <div className="mobile-nav-layer lg:hidden">
+    <button type="button" className="mobile-nav-backdrop" aria-label="Close navigation menu" onClick={onClose} />
+    <nav className="mobile-nav-drawer" aria-label="Workspace navigation" role="dialog" aria-modal="true">
+      <div className="mobile-drawer-heading"><span className="mobile-drawer-brand">PAPERPULSE <small>WORKSPACE</small></span><button type="button" className="mobile-drawer-close" onClick={onClose} aria-label="Close navigation"><X className="h-5 w-5" /></button></div>
+      <div className="space-y-1">{links.map(([href, label, Icon]) => <Link key={href} href={href} onClick={onClose} aria-current={active === href ? "page" : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" /><span className="flex-1">{label}</span>{href === "/document-inspector" && reviewCount > 0 && <span className="sidebar-review-badge">{reviewCount}</span>}</Link>)}</div>
+      <div className="mt-auto border-t border-slate-100 pt-4"><AccountCard /></div>
+    </nav>
+  </div>;
+}
+
+function AccountCard() {
+  const auth = usePaperPulseAuth();
+  const email = auth?.email ?? "Signed in";
+  return <div className="sidebar-account-card" aria-label={`Signed in as ${email}`}>
+    <span className="sidebar-account-avatar" aria-hidden="true">{(email[0] ?? "U").toUpperCase()}</span>
+    <span className="sidebar-account-email" title={email}>{email}</span>
+    <button type="button" className="sidebar-signout" onClick={() => void auth?.signOut()} aria-label="Sign out of PaperPulse" title="Sign out"><LogOut className="h-4 w-4" /></button>
+  </div>;
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {

@@ -5,10 +5,11 @@ This guide deploys the current PaperPulse code as a **free-tier demo**. Provider
 ## Before you start: what this repository supports
 
 - The Next.js frontend deploys to Vercel from `frontend/`.
-- The FastAPI API deploys to Render from `backend/` using its Dockerfile and `requirements.txt`.
+- The FastAPI API deploys to Render from `backend/` using `backend/Dockerfile` and `backend/requirements.txt`.
 - SQLAlchemy supports PostgreSQL, so Supabase Postgres can hold metadata, extracted values, page text, history, validation issues, and embedding blobs.
 - **Supabase Storage is not integrated.** The API stores original uploads under `backend/data/uploads` on local disk. Render Free filesystems are ephemeral; originals may disappear on restart/redeploy. To retain originals you must implement Supabase Storage support in the backend or choose a host plan with persistent storage. A bucket and environment variable alone will not enable it.
 - **Production authentication uses Supabase Auth.** Users create an account/sign in with email and password. Supabase persists and refreshes the browser session; the frontend sends its access token to the API. The API verifies the token through Supabase Auth and scopes documents to the verified Supabase user ID. `USER_TOKENS` is only a temporary fallback for migration.
+- The current frontend deployment is [https://paper-pulse-two.vercel.app/](https://paper-pulse-two.vercel.app/); the configured API is [https://paperpulse-api.onrender.com](https://paperpulse-api.onrender.com).
 - The job queue and semantic index are process-local. Render Free sleeps after idle time, and jobs/vector state do not coordinate across instances. Use only for a low-traffic demo.
 - Compose includes Redis and pgvector, but this app does not use either. No Postgres extension is needed for the current schema/search implementation.
 
@@ -69,7 +70,7 @@ flowchart LR
    |---|---|
    | `ENVIRONMENT` | `production` |
    | `DATABASE_URL` | Supabase URI from Step 1, with `postgresql+psycopg://` and `sslmode=require` |
-   | `CORS_ORIGINS` | `[]` for initial boot; update after Vercel deploy to the exact site origin, e.g. `["https://paperpulse-demo.vercel.app"]` |
+   | `CORS_ORIGINS` | `[]` for initial boot; update after Vercel deploy to `["https://paper-pulse-two.vercel.app"]` |
    | `LLM_PROVIDER` | `none` for deterministic extraction without external AI credentials |
    | `MAX_FILE_SIZE_MB` | `20` for a small demo; current default is 100 MB but host/proxy limits may be lower |
    | `MAX_WORKERS` | `1` to reduce free-instance resource pressure |
@@ -82,7 +83,7 @@ flowchart LR
 
    Remove the old `USER_TOKENS` environment variable after Supabase Auth has been verified, so the application no longer relies on shared credentials.
 5. Click **Create Web Service**. Wait for the image build and deploy.
-6. Copy the Render URL, e.g. `https://paperpulse-api.onrender.com`.
+6. The current Render URL is `https://paperpulse-api.onrender.com`.
 7. Open `https://<your-render-host>/api/health`. It should return a JSON object with `status: "ok"`. A free service may take time to wake.
 8. If startup logs show a bind/port health-check failure, configure Render's start command as `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. The Dockerfile currently starts on port 8000; Render usually detects this, but use its assigned `$PORT` if needed.
 
@@ -94,14 +95,14 @@ flowchart LR
 4. Under **Environment Variables**, add:
 
    ```text
-   NEXT_PUBLIC_API_URL=https://<your-render-host>
+   NEXT_PUBLIC_API_URL=https://paperpulse-api.onrender.com
    NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
    ```
 
    Do not add a trailing slash. Add it to Production (and Preview only if you want preview deployments to use the same demo API).
 5. Click **Deploy** and wait for build completion.
-6. Copy the production domain, such as `https://paperpulse-demo.vercel.app`.
+6. The current production domain is `https://paper-pulse-two.vercel.app`.
 
 ## Step 4 — Set exact CORS origin
 
@@ -109,7 +110,7 @@ flowchart LR
 2. Set `CORS_ORIGINS` to a JSON list containing the exact Vercel origin, no path or trailing slash:
 
    ```text
-   ["https://paperpulse-demo.vercel.app"]
+   ["https://paper-pulse-two.vercel.app"]
    ```
 
    If using a custom domain, add its exact `https://` origin too. Avoid `*` for a credentialed app.

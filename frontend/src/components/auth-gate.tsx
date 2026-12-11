@@ -1,10 +1,15 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 const API_TOKEN_KEY = "docintel_access_token";
+const AuthContext = createContext<{ email: string; signOut: () => Promise<void> } | null>(null);
+
+export function usePaperPulseAuth() {
+  return useContext(AuthContext);
+}
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
@@ -113,10 +118,5 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return (
-    <>
-      <div className="auth-session-bar"><span>{session.user.email}</span><button type="button" onClick={() => void signOut()}>Sign out</button></div>
-      {children}
-    </>
-  );
+  return <AuthContext.Provider value={{ email: session.user.email ?? "Account", signOut }}>{children}</AuthContext.Provider>;
 }
