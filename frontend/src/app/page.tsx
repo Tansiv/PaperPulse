@@ -20,6 +20,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Moon,
   Sun,
   Settings,
@@ -65,6 +67,17 @@ function usePaperPulseTheme() {
 
 function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
   return <button type="button" onClick={onToggle} aria-label={`Switch to ${dark ? "light" : "dark"} theme`} aria-pressed={dark} title={`Switch to ${dark ? "light" : "dark"} mode`} className="theme-toggle"><span className="theme-toggle-icon"><Sun /></span><span className="theme-toggle-icon"><Moon /></span><span className="theme-toggle-thumb" /></button>;
+}
+
+function useSidebarPreference() {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(window.localStorage.getItem("paperpulse-sidebar-collapsed") === "true"), []);
+  const toggle = () => setCollapsed((current) => {
+    const next = !current;
+    window.localStorage.setItem("paperpulse-sidebar-collapsed", String(next));
+    return next;
+  });
+  return { collapsed, toggle };
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -126,6 +139,7 @@ function FileIcon({ type }: { type: string }) {
 
 function DashboardPage() {
   const theme = usePaperPulseTheme();
+  const sidebar = useSidebarPreference();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -340,40 +354,41 @@ function DashboardPage() {
   };
 
   return (
-    <div className="workspace-shell bg-slate-50 text-slate-900">
-      <aside className="workspace-sidebar hidden lg:flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
-        <div className="flex items-center gap-2 px-2 mb-8">
+    <div className={`workspace-shell bg-slate-50 text-slate-900${sidebar.collapsed ? " sidebar-collapsed" : ""}`}>
+      <aside className="workspace-sidebar hidden lg:flex shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
+        <div className="sidebar-brand flex items-center gap-2 px-2 mb-8">
           <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
           <div>
-            <p className="text-sm font-bold tracking-tight text-slate-900">PaperPulse</p>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">Workspace</p>
+            <p className="sidebar-label text-sm font-bold tracking-tight text-slate-900">PaperPulse</p>
+            <p className="sidebar-label text-[10px] font-medium uppercase tracking-widest text-slate-400">Workspace</p>
           </div>
+          <button type="button" className="sidebar-collapse-toggle ml-auto hidden lg:grid" onClick={sidebar.toggle} aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebar.collapsed} title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebar.collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button>
         </div>
-        <nav className="space-y-1 text-sm">
+        <nav aria-label="Workspace navigation" className="sidebar-navigation space-y-1 text-sm">
           <Link href="/" aria-current="page" className="side-nav-link is-active">
-            <LayoutDashboard className="h-4 w-4" /> Overview
+            <LayoutDashboard className="h-4 w-4" /><span className="sidebar-label">Overview</span>
           </Link>
           <Link href="/batch-upload" className="side-nav-link">
-            <Upload className="h-4 w-4" /> Batch Upload
+            <Upload className="h-4 w-4" /><span className="sidebar-label">Batch Upload</span>
           </Link>
           <Link href="/document-inspector" className="side-nav-link">
-            <FileText className="h-4 w-4" /> <span className="flex-1">Document Inspector</span>
+            <FileText className="h-4 w-4" /> <span className="sidebar-label flex-1">Document Inspector</span>
             {!!stats?.needs_review && <span className="sidebar-review-badge" aria-label={`${stats.needs_review} documents need review`}>{stats.needs_review}</span>}
           </Link>
           <Link href="/cross-verification" className="side-nav-link">
-            <GitCompare className="h-4 w-4" /> Cross-verification
+            <GitCompare className="h-4 w-4" /><span className="sidebar-label">Cross-verification</span>
           </Link>
           <Link href="/semantic-search" className="side-nav-link">
-            <Search className="h-4 w-4" /> Semantic Search
+            <Search className="h-4 w-4" /><span className="sidebar-label">Semantic Search</span>
           </Link>
         </nav>
-        <div className="mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
+        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
       </aside>
       <div className="workspace-main-scroll min-w-0 flex-1">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
-          <div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div></div>
+          <div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><button type="button" className="sidebar-collapse-toggle hidden lg:grid" onClick={sidebar.toggle} aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebar.collapsed} title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebar.collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div></div>
 
           <div className="flex items-center gap-2">
             <button
@@ -1027,6 +1042,7 @@ function DashboardPage() {
 
 function WorkspaceShell({ children, active }: { children: React.ReactNode; active: string }) {
   const theme = usePaperPulseTheme();
+  const sidebar = useSidebarPreference();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const links = [
     ["/", "Dashboard", LayoutDashboard],
@@ -1036,20 +1052,21 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
     ["/semantic-search", "Semantic Search", Search],
   ] as const;
   return (
-    <div className="workspace-shell bg-slate-50 text-slate-900">
-      <aside className="workspace-sidebar hidden lg:flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
-        <Link href="/" className="mb-8 flex items-center gap-2 px-2">
+    <div className={`workspace-shell bg-slate-50 text-slate-900${sidebar.collapsed ? " sidebar-collapsed" : ""}`}>
+      <aside className="workspace-sidebar hidden lg:flex shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5">
+        <Link href="/" className="sidebar-brand mb-8 flex items-center gap-2 px-2">
           <BrandImage src="/paperpulse-icon.png" alt="PaperPulse" width={44} height={44} className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_5px_rgba(15,23,42,0.22)]" />
-          <span><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
+          <span className="sidebar-label"><b className="block text-sm">PaperPulse</b><small className="text-[10px] uppercase tracking-widest text-slate-400">Workspace</small></span>
+          <button type="button" className="sidebar-collapse-toggle ml-auto hidden lg:grid" onClick={sidebar.toggle} aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebar.collapsed} title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebar.collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button>
         </Link>
-        <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
-        <nav className="space-y-1 text-sm">
-          {links.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={active === href ? "page" : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" />{label}</Link>)}
+        <p className="sidebar-label px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
+        <nav className="sidebar-navigation space-y-1 text-sm">
+          {links.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={active === href ? "page" : undefined} title={sidebar.collapsed ? label : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" /><span className="sidebar-label">{label}</span></Link>)}
         </nav>
-        <div className="mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
+        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
       </aside>
       <main className="workspace-main-scroll min-w-0 flex-1">
-        <header className="workspace-topbar border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div></header>
+        <header className="workspace-topbar border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><button type="button" className="sidebar-collapse-toggle hidden lg:grid" onClick={sidebar.toggle} aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebar.collapsed} title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebar.collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div></header>
         <MobileNavDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} active={active} />
         <div className="mx-auto max-w-[1320px] p-3 sm:p-6 lg:p-8">{children}</div>
       </main>
@@ -1080,9 +1097,11 @@ function MobileNavDrawer({ open, onClose, active, reviewCount = 0 }: { open: boo
 function AccountCard() {
   const auth = usePaperPulseAuth();
   const email = auth?.email ?? "Signed in";
+  const name = auth?.fullName ?? email.split("@")[0].replace(/[._-]+/g, " ");
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "U";
   return <div className="sidebar-account-card" aria-label={`Signed in as ${email}`}>
-    <span className="sidebar-account-avatar" aria-hidden="true">{(email[0] ?? "U").toUpperCase()}</span>
-    <span className="sidebar-account-email" title={email}>{email}</span>
+    <span className="sidebar-account-avatar" aria-hidden="true">{initials}</span>
+    <span className="sidebar-account-copy"><span className="sidebar-account-name" title={name}>{name}</span><span className="sidebar-account-email" title={email}>{email}</span></span>
     <button type="button" className="sidebar-signout" onClick={() => void auth?.signOut()} aria-label="Sign out of PaperPulse" title="Sign out"><LogOut className="h-4 w-4" /></button>
   </div>;
 }

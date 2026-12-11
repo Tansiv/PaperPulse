@@ -53,16 +53,32 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  width: clamp(212px, 17vw, 256px);
+  width: var(--sidebar-width, clamp(212px, 17vw, 256px));
   height: 100vh;
   height: 100dvh;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
+  transition: width 220ms cubic-bezier(.2,.8,.2,1), padding 220ms cubic-bezier(.2,.8,.2,1);
 }
+.sidebar-collapsed { --sidebar-width: 72px; }
+.sidebar-collapsed .workspace-sidebar { align-items: center; padding-right: 10px; padding-left: 10px; }
+.sidebar-brand { position: relative; z-index: 2; min-height: 44px; flex: 0 0 auto; padding-top: 2px; padding-bottom: 2px; background: var(--surface); }
+.sidebar-navigation { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sidebar-account-wrap { flex: 0 0 auto; background: var(--surface); }
+.sidebar-collapsed .sidebar-brand { width: 100%; justify-content: center; padding-right: 0; padding-left: 0; }
+.sidebar-collapsed .workspace-sidebar > a.sidebar-brand { width: 100%; justify-content: center; padding-right: 0; padding-left: 0; }
+.sidebar-collapsed .sidebar-brand .sidebar-collapse-toggle { position: absolute; top: 47px; left: 50%; z-index: 3; transform: translateX(-50%); }
+.sidebar-collapsed .sidebar-navigation { padding-top: 42px; }
+.sidebar-collapsed .sidebar-label, .sidebar-collapsed .sidebar-account-copy { display: none; }
+.sidebar-collapsed .sidebar-navigation { width: 100%; }
+.sidebar-collapsed .side-nav-link { justify-content: center; padding-right: 0; padding-left: 0; }
+.sidebar-collapsed .sidebar-account-wrap { width: 100%; }
+.sidebar-collapsed .sidebar-account-card { flex-wrap: wrap; justify-content: center; padding: 7px 2px; }
+.sidebar-collapsed .sidebar-signout { width: 100%; }
+.sidebar-collapse-toggle { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); transition: color 160ms ease, background 160ms ease, transform 160ms ease; }
+.sidebar-collapse-toggle:hover { transform: translateY(-1px); color: var(--brand-dark); background: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
 .workspace-main-scroll {
   width: 100%;
   height: 100vh;
@@ -280,6 +296,8 @@ select option { color: #263449; background: #fff; }
 .side-nav-link > svg { flex: 0 0 auto; transition: transform 180ms ease, color 180ms ease; }
 .side-nav-link:hover { transform: translateX(2px); border-color: color-mix(in srgb, var(--brand) 18%, transparent); background: color-mix(in srgb, var(--brand) 9%, var(--surface)); color: var(--foreground); }
 .side-nav-link:hover > svg { transform: scale(1.08); color: var(--brand-dark); }
+.sidebar-collapsed .side-nav-link { font-size: 0; }
+.sidebar-collapsed .side-nav-link > svg { width: 19px; height: 19px; }
 .side-nav-link.is-active { border-color: color-mix(in srgb, var(--brand) 15%, transparent); background: color-mix(in srgb, var(--brand) 13%, var(--surface)); color: var(--foreground); font-weight: 650; box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), 0 3px 10px color-mix(in srgb, var(--brand) 9%, transparent); }
 .side-nav-link.is-active::before { opacity: 1; transform: scaleY(1); }
 .side-nav-link.is-active > svg { color: var(--brand-dark); }
@@ -287,7 +305,10 @@ select option { color: #263449; background: #fff; }
 .sidebar-account-card { display: flex; min-width: 0; align-items: center; gap: 9px; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 13px; background: #f8fafc; transition: border-color 160ms ease, background 160ms ease; }
 .sidebar-account-card:hover { border-color: #bae6fd; background: #f0f9ff; }
 .sidebar-account-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg,#38bdf8,#0284c7); color: white; font-size: 13px; font-weight: 750; }
-.sidebar-account-email { min-width: 0; flex: 1; overflow: hidden; color: #334155; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-account-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; line-height: 1.35; }
+.sidebar-account-name, .sidebar-account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-account-name { color: #0f172a; font-size: 11px; font-weight: 700; }
+.sidebar-account-email { color: #64748b; font-size: 10px; font-weight: 500; }
 .sidebar-signout { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #64748b; transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
 .sidebar-signout:hover { transform: translateY(-1px); background: #fee2e2; color: #be123c; }
 .sidebar-signout:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
@@ -297,7 +318,8 @@ select option { color: #263449; background: #fff; }
 :root[data-theme="dark"] .sidebar-review-badge { background: rgb(56 189 248 / 17%); color: #7dd3fc; }
 :root[data-theme="dark"] .sidebar-account-card { border-color: rgb(200 200 200 / 18%); background: rgb(248 248 248 / 5%); }
 :root[data-theme="dark"] .sidebar-account-card:hover { background: rgb(248 248 248 / 9%); border-color: rgb(125 211 252 / 36%); }
-:root[data-theme="dark"] .sidebar-account-email { color: #e2e8f0; }
+:root[data-theme="dark"] .sidebar-account-name { color: #f8fafc; }
+:root[data-theme="dark"] .sidebar-account-email { color: #cbd5e1; }
 :root[data-theme="dark"] .side-nav-link:hover,
 :root[data-theme="dark"] .side-nav-link.is-active { background: rgb(248 248 248 / 9%); border-color: rgb(200 200 200 / 16%); color: #f8f8f8; box-shadow: inset 0 1px 0 rgb(248 248 248 / 7%), 0 5px 18px rgb(0 0 0 / 14%); }
 :root[data-theme="dark"] .side-nav-link::before { background: #a8a8a8; }

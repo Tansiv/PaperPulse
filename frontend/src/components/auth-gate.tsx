@@ -5,7 +5,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 const API_TOKEN_KEY = "docintel_access_token";
-const AuthContext = createContext<{ email: string; signOut: () => Promise<void> } | null>(null);
+const AuthContext = createContext<{ email: string; fullName: string; signOut: () => Promise<void> } | null>(null);
 
 export function usePaperPulseAuth() {
   return useContext(AuthContext);
@@ -17,6 +17,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,14 +56,19 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setBusy(true);
     setMessage("");
     try {
+      const normalizedName = fullName.trim().replace(/\s+/g, " ");
+      if (!normalizedName) throw new Error("Enter your full name to continue.");
       if (mode === "signin") {
-        const { error } = await client.auth.signInWithPassword({ email, password });
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        const { error: profileError } = await client.auth.updateUser({ data: { full_name: normalizedName } });
+        if (profileError) throw profileError;
+        setSession((current) => current ? { ...current, user: { ...current.user, user_metadata: { ...current.user.user_metadata, full_name: normalizedName } } } : current);
       } else {
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: window.location.origin, data: { full_name: normalizedName } },
         });
         if (error) throw error;
         if (!data.session) setMessage("Account created. Check your email to confirm it, then sign in.");
@@ -75,6 +81,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    setPassword("");
+    setFullName("");
     if (client) await client.auth.signOut();
     window.sessionStorage.removeItem(API_TOKEN_KEY);
   }
@@ -103,6 +111,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
           <p>Sign in to access your private document workspace.</p>
           <form className="auth-form" onSubmit={submit}>
+            <label htmlFor="auth-full-name">Full name</label>
+            <input id="auth-full-name" type="text" autoComplete="name" minLength={2} maxLength={100} required value={fullName} onChange={(e) => setFullName(e.target.value)} />
             <label htmlFor="auth-email">Email</label>
             <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             <label htmlFor="auth-password">Password</label>
@@ -118,5 +128,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <AuthContext.Provider value={{ email: session.user.email ?? "Account", signOut }}>{children}</AuthContext.Provider>;
+  const savedName = session.user.user_metadata?.full_name;
+  const fallbackName = session.user.email?.split("@")[0]?.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()) ?? "Account";
+  return <AuthContext.Provider value={{ email: session.user.email ?? "Account", fullName: typeof savedName === "string" && savedName.trim() ? savedName.trim() : fallbackName, signOut }}>{children}</AuthContext.Provider>;
 }

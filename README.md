@@ -17,12 +17,12 @@ PaperPulse is an AI-assisted document intelligence workspace for invoices, recei
 
 ## Live Demo & Authentication
 
-Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The application uses Supabase email/password authentication; there is no shared public demo credential.
+Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The application uses Supabase email/password authentication; there is no shared public demo credential. Sign-in and account creation both require a full/display name, email, and password.
 
-1. Choose **Create an account** to register with an email address and password, or **Sign in** if you already have an account.
+1. Enter your full/display name and email. Choose **Create an account** to register with a password, or **Sign in** if you already have an account.
 2. If email confirmation is enabled for the Supabase project, confirm the message sent to your inbox, then sign in.
 3. Use the workspace to upload a small, non-sensitive invoice or sample file. Try the dashboard, document inspector, search, and cross-verification.
-4. The signed-in account email appears in the sidebar account section. Use **Sign out** there to end the session.
+4. The sidebar profile displays your saved name, generated initials, and email. Use **Sign out** there to end the session; the login form clears the password field.
 
 Access depends on the live Supabase Auth configuration and API being available. If registration is disabled or confirmation cannot be completed, the project owner must enable/configure email sign-up or provision access through the Supabase project. The API can take time to wake on a free Render instance. Check [API health](https://paperpulse-api.onrender.com/api/health) if the workspace cannot load. Do not enter sensitive production documents into a public demonstration.
 
@@ -37,6 +37,7 @@ Access depends on the live Supabase Auth configuration and API being available. 
 - Compare matching invoices across PDF/PDF and PDF/spreadsheet records.
 - Authenticate workspace users with Supabase Auth; API data access is scoped to the verified user.
 - Use a persistent desktop sidebar and an accessible small-screen navigation drawer. The sidebar account area consolidates user identity and sign-out; the inspector navigation displays a review count.
+- Collapse the desktop sidebar to an icon rail or expand it to show labels. This preference persists in browser `localStorage`; the brand logo remains fixed at the top while navigation items scroll.
 - Keep the workspace frame fixed while its main pane scrolls independently, with responsive sizing, theme tokens, focus states, and consistent button feedback.
 
 ## Application Areas
@@ -67,7 +68,7 @@ flowchart LR
   API --> FILES[Backend local upload directory]
 ```
 
-Production deployment uses Vercel for the Next.js frontend, Render for the FastAPI API, Supabase Auth for login, and a PostgreSQL-compatible database such as Supabase Postgres. The backend validates bearer tokens with Supabase Auth and derives the document owner from the verified user identity.
+Production deployment uses Vercel for the Next.js frontend, Render for the FastAPI API, Supabase Auth for login, and a PostgreSQL-compatible database such as Supabase Postgres. The backend validates bearer tokens with Supabase Auth and derives the document owner from the verified user identity. The required profile name is stored as `full_name` in the Supabase Auth user's `user_metadata`; there is no separate application user table or backend name column. On sign-in, the supplied name updates that metadata, and older sessions without it fall back to a readable name derived from the email prefix. No SQL migration is required for this profile field.
 
 ### Important operational limits
 

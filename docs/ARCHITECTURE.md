@@ -6,7 +6,11 @@ The Next.js client persists the user's light/dark selection in local storage and
 
 ### Workspace layout and interaction
 
-The frontend is Next.js/React (there is no Astro app or `astro.config` in this repository). Dashboard and workspace pages share a viewport-height shell: desktop navigation remains visible at the left, and `.workspace-main-scroll` owns vertical scrolling independently of the shell. At narrow viewport widths, the sidebar is replaced by a toggleable slide-over navigation drawer with a backdrop, close control, and Escape-key dismissal. The account section displays the signed-in email and invokes the existing Supabase sign-out flow; the review count remains available on the Document Inspector navigation item. Shared design tokens and button/focus/disabled/hover states live in `frontend/src/app/globals.css`.
+The frontend is Next.js/React (there is no Astro app or `astro.config` in this repository). Dashboard and workspace pages share a viewport-height shell: desktop navigation remains visible at the left, and `.workspace-main-scroll` owns vertical scrolling independently of the shell. The sidebar's compact icon-rail preference is stored in browser `localStorage`; its logo remains at the top while the navigation list scrolls. At narrow viewport widths, the sidebar is replaced by a toggleable slide-over navigation drawer with a backdrop, close control, and Escape-key dismissal. The account section displays the user's name, generated initials, email, and existing Supabase sign-out action; the review count remains available on the Document Inspector navigation item. Shared design tokens and button/focus/disabled/hover states live in `frontend/src/app/globals.css`.
+
+### Profile name storage
+
+The required login/display name is stored in Supabase Auth `auth.users.raw_user_meta_data` under `full_name`, through Supabase JS `signUp({ options: { data } })` and `updateUser({ data })` calls. The API authorizes by Supabase user ID and does not need the display name to scope documents. There is no application `users` table or user-name column, so this enhancement requires no SQL schema migration. Existing users can provide/update their name at sign-in; if metadata is empty, the frontend derives a display label from the email prefix.
 
 ## System Architecture
 

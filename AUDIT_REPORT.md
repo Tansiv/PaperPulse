@@ -23,7 +23,7 @@
 
 ## Frontend theme update
 
-The shared stylesheet defines responsive type/color tokens, light/dark themes, button interaction states, visible focus rings, reduced-motion handling, and translucent sticky headers. The app shell is constrained to `100dvh`, with independent main-pane scrolling and thin scrollbars. Desktop navigation remains visible; small viewports use a slide-over drawer with backdrop. The account area moved into the navigation and retains Supabase sign-out behavior; review access is represented on the Document Inspector item. These are presentation/layout changes; API contracts and document workflows are unchanged.
+The shared stylesheet defines responsive type/color tokens, light/dark themes, button interaction states, visible focus rings, reduced-motion handling, and translucent sticky headers. The app shell is constrained to `100dvh`, with independent main-pane scrolling and thin scrollbars. Desktop navigation remains visible and can collapse to a persistent local icon rail; its logo stays at the top while navigation scrolls. Small viewports use a slide-over drawer. The sidebar account area shows Supabase profile name, generated initials, email, and sign-out; the login form clears its password on sign-out. Profile names are kept in Supabase Auth metadata (`full_name`), so the API schema and database tables need no user-name migration.
 
 Dashboard upload summary cards now use larger Inter headings with responsive sizing and tighter tracking. File-type chips filter the document list; recent-upload rows link to document inspection and show processing-state badges. The selected format is passed through the frontend API client to the existing owner-scoped search route.
 
