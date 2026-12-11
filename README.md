@@ -54,25 +54,33 @@ PaperPulse is an AI-assisted document intelligence workspace for invoices, recei
 
 Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The application uses Supabase email/password authentication; there is no shared public demo credential. Sign-in uses email and password; account creation also requests a full/display name.
 
+### Dashboard preview
+
+See the workspace in both themes. Select a screenshot to open the full-size image.
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col" width="50%">Light theme</th>
+      <th scope="col" width="50%">Dark theme</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="assets/Dashboard_light.png"><img src="assets/Dashboard_light.png" alt="Full-size preview of the PaperPulse dashboard in light theme" /></a></td>
+      <td><a href="assets/Dashboard_Dark.png"><img src="assets/Dashboard_Dark.png" alt="Full-size preview of the PaperPulse dashboard in dark theme" /></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center"><sub>Sample dashboard previews. The live workspace may show your own documents and account.</sub></p>
+
+### Sign-in and account recovery
+
 1. Enter your email and password to sign in, or choose **Create an account** and provide your full/display name to register.
 2. If email confirmation is enabled for the Supabase project, confirm the message sent to your inbox, then sign in.
 3. Use the workspace to upload a small, non-sensitive invoice or sample file. Try the dashboard, document inspector, search, and cross-verification.
-4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential. Configure the Supabase Auth redirect URL to include your deployed app origin and local development origin. The login screen shows a brief thank-you animation after successful sign-in. The sidebar shows your saved profile and **Sign out** clears password state. The side panel displays “© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.” below the account controls; the login footer repeats the same notice.
-
-### App Preview
-
-The screenshots show the PaperPulse dashboard in light and dark themes.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><strong>Light theme</strong></td>
-    <td width="50%" align="center"><strong>Dark theme</strong></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/Dashboard_light.png" width="100%" alt="PaperPulse dashboard in light theme" /></td>
-    <td width="50%"><img src="assets/Dashboard_Dark.png" width="100%" alt="PaperPulse dashboard in dark theme" /></td>
-  </tr>
-</table>
+4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential. Configure the Supabase Auth redirect URL to include your deployed app origin and local development origin. The login screen shows a brief thank-you animation after successful sign-in. The sidebar shows your saved profile and **Sign out** clears password state. The side panel displays "© 2026 PaperPulse — Tansiv Jubayer. All rights reserved." below the account controls; the login footer repeats the same notice.
 
 > [!NOTE]
 > Access depends on the live Supabase Auth configuration and API being available. If registration is disabled or confirmation cannot be completed, the project owner must enable/configure email sign-up or provision access through the Supabase project.
