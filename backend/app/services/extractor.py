@@ -83,6 +83,16 @@ def _normalize_date(raw: str | None) -> str | None:
     if not raw:
         return None
     text = raw.strip()
+    # Numeric dates with both components <= 12 are locale-ambiguous. Keep them
+    # empty rather than silently choosing day-first or month-first.
+    ambiguous = re.fullmatch(r"(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})", text)
+    if (
+        ambiguous
+        and int(ambiguous.group(1)) <= 12
+        and int(ambiguous.group(2)) <= 12
+        and int(ambiguous.group(1)) != int(ambiguous.group(2))
+    ):
+        return None
     formats = [
         "%Y-%m-%d",
         "%Y/%m/%d",
@@ -412,12 +422,51 @@ def _verify_grounding(
                 setattr(extracted, str_field, None)
                 extracted.confidence[str_field] = 0.0
 
+    if extracted.invoice_date:
+        date_candidates = re.findall(
+            r"\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b",
+            source_text,
+        )
+        normalized_dates = {_normalize_date(candidate) for candidate in date_candidates}
+        if extracted.invoice_date not in normalized_dates:
+            extracted.invoice_date = None
+            extracted.confidence["invoice_date"] = 0.0
+
     for num_field in ("subtotal", "tax", "total"):
         val = getattr(extracted, num_field)
         if val is not None:
             if not any(abs(sf - val) <= 0.01 for sf in source_floats):
                 setattr(extracted, num_field, None)
                 extracted.confidence[num_field] = 0.0
+
+    if extracted.currency:
+        currency_supported = bool(
+            re.search(
+                rf"(?<![A-Za-z]){re.escape(extracted.currency)}(?![A-Za-z])",
+                source_text,
+                re.I,
+            )
+        )
+        currency_supported = currency_supported or any(
+            symbol in source_text and code == extracted.currency
+            for symbol, code in CURRENCY_SYMBOL_MAP.items()
+        )
+        if not currency_supported:
+            extracted.currency = None
+            extracted.confidence["currency"] = 0.0
+
+    grounded_items = []
+    for item in extracted.line_items:
+        description_supported = bool(
+            item.description and item.description.strip().lower() in norm_text
+        )
+        amounts_supported = all(
+            value is None or any(abs(source_value - value) <= 0.01 for source_value in source_floats)
+            for value in (item.quantity, item.unit_price, item.amount)
+        )
+        if description_supported and amounts_supported:
+            grounded_items.append(item)
+    extracted.line_items = grounded_items
 
     return extracted
 

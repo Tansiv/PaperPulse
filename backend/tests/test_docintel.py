@@ -256,6 +256,11 @@ def test_no_hallucination_and_validation_rules():
     assert "TOTAL_MATH_MISMATCH" in codes2
     assert "SUBTOTAL_LINE_ITEMS_MISMATCH" in codes2
 
+    # Ambiguous numeric dates are left unresolved instead of locale-guessed.
+    from app.services.extractor import _normalize_date
+    assert _normalize_date("04/05/2026") is None
+    assert _normalize_date("15/04/2026") == "2026-04-15"
+
 
 def test_api_upload_search_correction_reprocess_and_cross_verify(tmp_path: Path):
     client = TestClient(app)
@@ -476,6 +481,17 @@ def test_llm_prompt_injection_delimiters_and_grounding():
     assert grounded.invoice_number == "INV-100"
     assert grounded.supplier_name is None
     assert grounded.total is None
+
+    # Ground all structured field classes, not only names and totals.
+    ungrounded = ExtractedInvoiceSchema(
+        invoice_date="2025-01-02", currency="EUR",
+        line_items=[LineItemSchema(description="Invented service", quantity=1, unit_price=20, amount=20)],
+        extraction_method="openai:mock",
+    )
+    checked = _verify_grounding(ungrounded, "Invoice Date: 2026-04-15\nCurrency: USD\nCloud hosting 2 10.00 20.00")
+    assert checked.invoice_date is None
+    assert checked.currency is None
+    assert checked.line_items == []
 
 
 def test_cross_verify_line_items_and_job_recovery(tmp_path: Path):

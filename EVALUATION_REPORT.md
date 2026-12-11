@@ -2,6 +2,8 @@
 
 Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and intentionally corrupted/empty files.
 
+Rerun on 2026-12-11 after extraction grounding updates. Timings are local sequential measurements from parsing through deterministic extraction and validation; they exclude upload/network/database queue delay and live LLM calls.
+
 Rerun on 2026-12-11 in the repository's Python 3.14 virtual environment. Timings are local sequential measurements from parsing through deterministic extraction and validation; they exclude upload/network/database queue delay and live LLM calls.
 
 ## Summary Metrics (Valid vs. Intentionally Corrupted Files Separated)
@@ -11,12 +13,14 @@ Rerun on 2026-12-11 in the repository's Python 3.14 virtual environment. Timings
 | Total Documents Evaluated | 15 (12 valid, 3 intentionally corrupted/empty) |
 | **Valid-File Success Rate** | **100.0% (12/12)** |
 | **Corrupted/Empty Graceful Catch Rate** | **100.0% (3/3)** |
+| Observed processing failure rate (all files) | 20.0% (3/15; all intentionally invalid) |
+| Unexpected processing failures (valid fixtures) | 0/12 (0.0%) |
 | Observed processing failure rate (all files) | 20.0% (3/15; all were expected invalid fixtures) |
 | Unexpected processing failures (valid fixtures) | 0/12 (0.0%) |
 | Overall Field-Level Extraction Accuracy | 87.5% (84/96 fields) |
 | Document-Level Exact Match Accuracy | 75.0% (9/12 docs) |
-| Average Processing Time | 997.34 ms |
-| P95 Processing Time | 3161.51 ms |
+| Average Processing Time | 908.64 ms |
+| P95 Processing Time | 2806.60 ms |
 
 ## Field-Level Accuracy Breakdown
 
@@ -35,16 +39,20 @@ Rerun on 2026-12-11 in the repository's Python 3.14 virtual environment. Timings
 
 | Variant | Avg Latency (ms) |
 |---|---|
-| `digital` | 29.35 ms |
-| `digital_datefmt` | 15.59 ms |
-| `scanned` | 4108.52 ms |
-| `clean_img` | 2184.22 ms |
-| `blurry_jpg` | 1890.41 ms |
-| `multipage_tiff` | 2379.84 ms |
-| `multisheet` | 22.63 ms |
-| `legacy_xls` | 44.21 ms |
-| `comma_csv` | 17.69 ms |
-| `semicolon_csv` | 13.32 ms |
+| `digital` | 26.73 ms |
+| `digital_datefmt` | 15.12 ms |
+| `scanned` | 3653.55 ms |
+| `clean_img` | 2041.68 ms |
+| `blurry_jpg` | 1577.05 ms |
+| `multipage_tiff` | 2455.49 ms |
+| `multisheet` | 24.65 ms |
+| `legacy_xls` | 31.71 ms |
+| `comma_csv` | 12.95 ms |
+| `semicolon_csv` | 8.49 ms |
+
+## Audit notes
+
+The benchmark contains synthetic fixtures only. The 20% total file failure rate is expected rejection of the three corrupt/empty inputs, not an observed production outage rate. OCR measurements vary by machine and scan quality. The separate [QA gap analysis](docs/QA_GAP_ANALYSIS.md) records scope, limitations, and outstanding scale/security work.
 
 ## Task 7 verification
 

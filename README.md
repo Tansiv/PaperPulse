@@ -57,7 +57,7 @@ Bounded in-process worker pool
 
 The implementation favors a small, understandable application architecture. Redis and pgvector appear in the Docker Compose environment but are not currently used by the worker queue or search index. The worker pool and vector index are process-local and are not suitable for coordinating multiple API replicas without additional infrastructure.
 
-More detail: [Architecture and database schema](docs/ARCHITECTURE.md) · [AI prompt and disclosure](docs/AI_PROMPTS.md) · [Audit report](AUDIT_REPORT.md) · [Evaluation report](EVALUATION_REPORT.md).
+More detail: [Architecture and database schema](docs/ARCHITECTURE.md) · [AI prompt and disclosure](docs/AI_PROMPTS.md) · [Audit report](AUDIT_REPORT.md) · [QA gap analysis](docs/QA_GAP_ANALYSIS.md) · [Evaluation report](EVALUATION_REPORT.md).
 
 ## Run locally
 
