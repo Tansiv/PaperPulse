@@ -279,6 +279,41 @@ select option { color: #263449; background: #fff; }
   .dashboard-kpi-card { animation: none; transition: none; }
 }
 
+.dashboard-filter-panel,
+.dashboard-document-panel {
+  border-color: rgb(148 163 184 / 24%);
+  background: rgb(255 255 255 / 84%) !important;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 5%), inset 0 1px 0 rgb(255 255 255 / 76%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: kpi-enter 420ms cubic-bezier(.2,.7,.25,1) both;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+.dashboard-filter-panel:hover,
+.dashboard-document-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, #cbd5e1);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 82%);
+}
+.dashboard-document-panel { scroll-margin-top: 88px; }
+.dashboard-document-row { transition: background-color 160ms ease, box-shadow 160ms ease; }
+.dashboard-document-row:hover { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--brand) 70%, transparent); }
+:root[data-theme="dark"] .dashboard-filter-panel,
+:root[data-theme="dark"] .dashboard-document-panel {
+  border-color: rgb(200 200 200 / 20%);
+  background: rgb(248 248 248 / 7%) !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%), inset 0 1px 0 rgb(248 248 248 / 7%);
+}
+:root[data-theme="dark"] .dashboard-filter-panel:hover,
+:root[data-theme="dark"] .dashboard-document-panel:hover {
+  border-color: rgb(200 200 200 / 34%);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 26%), inset 0 1px 0 rgb(248 248 248 / 10%);
+}
+:root[data-theme="dark"] .dashboard-document-row:hover { box-shadow: inset 3px 0 0 #a8a8a8; }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-filter-panel, .dashboard-document-panel { animation: none; transition: none; }
+  .dashboard-document-row { transition: none; }
+}
+
 @media (max-width: 420px) {
   .header-action { min-height: 30px; padding: 0.35rem 0.45rem !important; font-size: 10px !important; }
   .theme-toggle { width: 48px; }

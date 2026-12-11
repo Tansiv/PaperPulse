@@ -515,7 +515,7 @@ function DashboardPage() {
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
+        <div className="dashboard-filter-panel bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
           <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -570,7 +570,7 @@ function DashboardPage() {
 
         {/* Main Split View: Document Table + Inspector */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div id="document-list" className={`${selectedDoc ? "lg:col-span-7" : "lg:col-span-12"} bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs`}>
+          <div id="document-list" className={`dashboard-document-panel ${selectedDoc ? "lg:col-span-7" : "lg:col-span-12"} bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <p className="text-sm text-slate-600">
                 {selectedDocumentIds.size ? <><span className="font-semibold text-slate-900">{selectedDocumentIds.size}</span> file(s) selected</> : "Select files to manage them"}
@@ -630,7 +630,7 @@ function DashboardPage() {
                       <tr
                         key={d.id}
                         onClick={() => openDocument(d.id)}
-                        className={`cursor-pointer transition ${selectedDocumentIds.has(d.id) ? "bg-rose-50/40" : "hover:bg-slate-50"} ${
+                        className={`dashboard-document-row cursor-pointer transition ${selectedDocumentIds.has(d.id) ? "bg-rose-50/40" : "hover:bg-slate-50"} ${
                           selectedDoc?.id === d.id ? "bg-indigo-50/50" : ""
                         }`}
                       >
