@@ -15,8 +15,11 @@ from PIL import Image, ImageDraw, ImageFilter
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
-# Use isolated test DB & uploads before importing app
-os.environ["DATABASE_URL"] = "sqlite:///./data/test_docintel.db"
+# Use an isolated absolute test DB & uploads before importing app. Pytest may
+# be launched from either the repository root or backend directory.
+_TEST_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+_TEST_DATA_DIR.mkdir(parents=True, exist_ok=True)
+os.environ["DATABASE_URL"] = f"sqlite:///{(_TEST_DATA_DIR / 'test_docintel.db').as_posix()}"
 os.environ["LLM_PROVIDER"] = "none"
 
 from app.database import Base, engine, SessionLocal  # noqa: E402

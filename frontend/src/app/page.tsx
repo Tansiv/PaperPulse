@@ -125,6 +125,7 @@ function FileIcon({ type }: { type: string }) {
 function DashboardPage() {
   const theme = usePaperPulseTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const pathname = usePathname();
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [docs, setDocs] = useState<Array<{ score: number | null; document: DocumentSummary }>>([]);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<string>>(new Set());
@@ -136,6 +137,7 @@ function DashboardPage() {
   const [query, setQuery] = useState("");
   const [searchMode, setSearchMode] = useState<"hybrid" | "keyword" | "semantic">("hybrid");
   const [statusFilter, setStatusFilter] = useState("");
+  const [fileTypeFilter, setFileTypeFilter] = useState("");
   const [reviewOnly, setReviewOnly] = useState(false);
 
   // Upload state
@@ -169,6 +171,7 @@ function DashboardPage() {
           q: query.trim() || undefined,
           mode: searchMode,
           status: statusFilter || undefined,
+          file_type: fileTypeFilter || undefined,
           needs_review: reviewOnly ? true : undefined,
         }),
       ]);
@@ -179,7 +182,7 @@ function DashboardPage() {
     } catch (err) {
       setBanner({ type: "err", text: `Could not refresh workspace data: ${String(err)}` });
     }
-  }, [query, searchMode, statusFilter, reviewOnly]);
+  }, [query, searchMode, statusFilter, fileTypeFilter, reviewOnly]);
 
   useEffect(() => {
     loadData();
@@ -191,7 +194,7 @@ function DashboardPage() {
       (d) => d.document.status === "queued" || d.document.status === "processing"
     );
     if (!hasActive) return;
-    const timer = setInterval(loadData, 1500);
+    const timer = setInterval(loadData, 4000);
     return () => clearInterval(timer);
   }, [docs, loadData]);
 
@@ -401,7 +404,7 @@ function DashboardPage() {
             </button>
           </div>
         </div>
-        {mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["/", "Overview", LayoutDashboard],["/batch-upload", "Batch Upload", Upload],["/document-inspector", "Document Inspector", FileText],["/cross-verification", "Cross-verification", GitCompare],["/semantic-search", "Semantic Search", Search]].map(([href,label,Icon]) => <Link key={String(href)} href={String(href)} onClick={() => setMobileNavOpen(false)} className={`side-nav-link${href === "/" ? " is-active" : ""}`}><Icon className="h-4 w-4" />{String(label)}</Link>)}</div></nav>}
+        {mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["/", "Overview", LayoutDashboard],["/batch-upload", "Batch Upload", Upload],["/document-inspector", "Document Inspector", FileText],["/cross-verification", "Cross-verification", GitCompare],["/semantic-search", "Semantic Search", Search]].map(([href,label,Icon]) => <Link key={String(href)} href={String(href)} onClick={() => setMobileNavOpen(false)} aria-current={pathname === href ? "page" : undefined} className={`side-nav-link${pathname === href ? " is-active" : ""}`}><Icon className="h-4 w-4" />{String(label)}</Link>)}</div></nav>}
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
@@ -421,7 +424,7 @@ function DashboardPage() {
         )}
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <div className="dashboard-kpi-grid grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Total Documents</p>
             <p className="text-2xl font-bold mt-1">{stats?.total ?? 0}</p>
@@ -444,7 +447,7 @@ function DashboardPage() {
               {stats?.failed ?? 0}
             </p>
           </div>
-          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs col-span-2 sm:col-span-1">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Avg Latency</p>
             <p className="text-2xl font-bold text-slate-800 mt-1">
               {stats?.avg_processing_time_ms !== null && stats?.avg_processing_time_ms !== undefined
@@ -458,22 +461,31 @@ function DashboardPage() {
           </div>
         </div>
 
-        <section className="grid md:grid-cols-2 gap-3">
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <h2 className="text-sm font-semibold mb-3">Uploads by file type</h2>
-            <div className="flex flex-wrap gap-2">
+        <section className="dashboard-summary-grid grid gap-4 md:grid-cols-2" aria-label="Upload summary">
+          <article className="dashboard-summary-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div><p className="dashboard-section-eyebrow">Library overview</p><h2 className="dashboard-summary-title mt-1">Uploads by file type</h2></div>
+              <span className="dashboard-summary-icon"><Files className="h-4 w-4" aria-hidden="true" /></span>
+            </div>
+            <div className="flex min-h-9 flex-wrap gap-2">
               {Object.entries(stats?.file_types ?? {}).length ? Object.entries(stats?.file_types ?? {}).map(([type, count]) => (
-                <span key={type} className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700">{type.toUpperCase()}: {count}</span>
+                <button key={type} type="button" aria-pressed={fileTypeFilter === type} onClick={() => setFileTypeFilter(current => current === type ? "" : type)} className={`file-type-chip${fileTypeFilter === type ? " is-selected" : ""}`} title={`Filter documents to ${type.toUpperCase()}`}>
+                  <span>{type.toUpperCase()}</span><span className="file-type-count">{count}</span>
+                </button>
               )) : <span className="text-sm text-slate-500">No uploads yet</span>}
             </div>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <h2 className="text-sm font-semibold mb-3">Recent uploads</h2>
-            <ul className="space-y-2">
-              {(stats?.recent_uploads ?? []).map((file) => <li key={file.id} className="flex justify-between gap-3 text-sm"><span className="truncate">{file.filename}</span><span className="shrink-0 text-slate-500">{file.file_type.toUpperCase()} · {file.status}</span></li>)}
-              {!stats?.recent_uploads?.length && <li className="text-sm text-slate-500">No recent uploads</li>}
+            <p className="mt-3 text-xs text-slate-500">{fileTypeFilter ? <>Showing <strong>{fileTypeFilter.toUpperCase()}</strong> documents. <button className="font-semibold text-sky-700 hover:underline" onClick={() => setFileTypeFilter("")}>Clear filter</button></> : "Select a format to filter the document list."}</p>
+          </article>
+          <article className="dashboard-summary-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div><p className="dashboard-section-eyebrow">Latest activity</p><h2 className="dashboard-summary-title mt-1">Recent uploads</h2></div>
+              <span className="dashboard-summary-icon"><Clock className="h-4 w-4" aria-hidden="true" /></span>
+            </div>
+            <ul className="dashboard-recent-list">
+              {(stats?.recent_uploads ?? []).map((file) => <li key={file.id}><Link href={`/document-inspector?id=${encodeURIComponent(file.id)}`} className="dashboard-recent-link" title={`Review ${file.filename}`}><span className="dashboard-recent-file"><FileIcon type={file.file_type} /><span className="min-w-0"><span className="block truncate text-sm font-medium">{file.filename}</span><span className="mt-0.5 block text-xs text-slate-500">{file.file_type.toUpperCase()}</span></span></span><span className={`recent-status status-${file.status}`}>{file.status}</span></Link></li>)}
+              {!stats?.recent_uploads?.length && <li className="py-3 text-sm text-slate-500">No recent uploads</li>}
             </ul>
-          </div>
+          </article>
         </section>
 
         {/* Drag & Drop Upload */}
@@ -489,7 +501,10 @@ function DashboardPage() {
             if (e.dataTransfer.files) handleUpload(e.dataTransfer.files);
           }}
           onClick={() => fileInputRef.current?.click()}
-          className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition ${
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
+          className={`dashboard-upload-zone cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition ${
             isDragging
               ? "border-indigo-500 bg-indigo-50/70"
               : "border-slate-300 bg-white hover:border-indigo-400"

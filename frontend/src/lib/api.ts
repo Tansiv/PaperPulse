@@ -151,6 +151,7 @@ export async function searchDocuments(params: {
   q?: string;
   mode?: "keyword" | "semantic" | "hybrid";
   status?: string;
+  file_type?: string;
   validation_status?: string;
   needs_review?: boolean;
 }): Promise<{
@@ -162,6 +163,7 @@ export async function searchDocuments(params: {
   if (params.q) qs.set("q", params.q);
   if (params.mode) qs.set("mode", params.mode);
   if (params.status) qs.set("status", params.status);
+  if (params.file_type) qs.set("file_type", params.file_type);
   if (params.validation_status) qs.set("validation_status", params.validation_status);
   if (params.needs_review !== undefined) {
     qs.set("needs_review", String(params.needs_review));

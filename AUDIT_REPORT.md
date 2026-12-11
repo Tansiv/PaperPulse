@@ -25,6 +25,8 @@
 
 The shared stylesheet defines a persistent light/dark theme. Light mode uses the cyan and deep-blue palette (`#38BDF8`, `#A5F3FC`, `#F8FAFC`, `#111827`). Dark mode uses the updated charcoal/neutral palette (`#181818`, `#888888`, `#F8F8F8`, `#C8C8C8`, `#A8A8A8`) with translucent glass surfaces and backdrop blur. The header theme switch is compact and animated. These are CSS presentation changes; API contracts and document workflows are unchanged. The production build was rerun successfully after the theme updates.
 
+Dashboard upload summary cards now use larger Inter headings with responsive sizing and tighter tracking. File-type chips filter the document list; recent-upload rows link to document inspection and show processing-state badges. The selected format is passed through the frontend API client to the existing owner-scoped search route.
+
 ## Verification performed
 
 - `cd backend; ..\backend\myenv\Scripts\python.exe -m pytest tests -q`: **12 passed**, 3 dependency deprecation/future warnings.
