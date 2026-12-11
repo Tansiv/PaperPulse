@@ -33,6 +33,10 @@ Sidebar navigation uses a slim active rail, clear icon states, and restrained ho
 
 PaperPulse supports persistent light and dark themes through the compact animated header switch. Light mode uses cyan (`#38BDF8`), pale cyan (`#A5F3FC`), slate (`#F8FAFC`), and deep-blue text (`#111827`). Dark mode uses charcoal (`#181818`), translucent off-white glass surfaces (`#F8F8F8` at low opacity), and neutral gray accents (`#888888`, `#C8C8C8`, `#A8A8A8`). Dark panels use backdrop blur; reduced-motion preferences are respected.
 
+### Typography
+
+The interface pairs **Space Grotesk** for expressive headings, **DM Sans** for readable body and control text, and **JetBrains Mono** for code and technical values. Next.js loads the font files with `display: swap`; CSS variables provide system fallback stacks. Fluid `clamp()` tokens (`--type-h1` through `--type-h6`, `--type-body`, and `--type-caption`) scale the hierarchy across screen sizes while preserving legibility.
+
 ## How it is built
 
 ```text
