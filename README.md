@@ -24,7 +24,7 @@
   ![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61dafb)
   ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
   ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)
-  ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
+  ![Python](https://img.shields.io/badge/Python-3.14+-3776ab?style=flat-square&logo=python&logoColor=white)
   ![Node.js](https://img.shields.io/badge/Node.js-22+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
   ![Gemini](https://img.shields.io/badge/Gemini-optional-8e75b2?style=flat-square&logo=googlegemini&logoColor=white)
   ![Docker](https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square&logo=docker&logoColor=white)
@@ -33,18 +33,46 @@
 
   <br />
 
-  [![Live Demo](https://img.shields.io/badge/Live%20Demo-0284c7?style=for-the-badge)](#live-demo)
-  [![Features](https://img.shields.io/badge/Features-0369a1?style=for-the-badge)](#key-features)
-  [![Architecture](https://img.shields.io/badge/Architecture-0284c7?style=for-the-badge)](#architecture)
-  [![Stack](https://img.shields.io/badge/Stack-0369a1?style=for-the-badge)](#technology-stack)
+  [![Overview](https://img.shields.io/badge/Overview-0284c7?style=for-the-badge)](#project-at-a-glance)
+  [![Live Demo](https://img.shields.io/badge/Live%20Demo-0369a1?style=for-the-badge)](#live-demo)
+  [![Features](https://img.shields.io/badge/Features-0284c7?style=for-the-badge)](#key-features)
+  [![Architecture](https://img.shields.io/badge/Architecture-0369a1?style=for-the-badge)](#architecture)
   [![Getting Started](https://img.shields.io/badge/Getting%20Started-0284c7?style=for-the-badge)](#getting-started)
-  [![Tests](https://img.shields.io/badge/Tests-0369a1?style=for-the-badge)](#tests--evaluation)
-  [![Deploy](https://img.shields.io/badge/Deploy-0284c7?style=for-the-badge)](#deployment)
-  [![Security](https://img.shields.io/badge/Security-0369a1?style=for-the-badge)](#security--privacy)
+  [![Evaluation](https://img.shields.io/badge/Evaluation-0369a1?style=for-the-badge)](#tests--evaluation)
+  [![Security](https://img.shields.io/badge/Security-0284c7?style=for-the-badge)](#security--privacy)
 
 </div>
 
-PaperPulse is an AI-assisted document intelligence workspace for invoices, receipts, and supporting business files. It combines file parsing and OCR with structured extraction, financial checks, and a reviewer-friendly web application.
+PaperPulse is an AI-assisted document intelligence workspace that converts invoices, receipts, and supporting business files into structured, validated financial data. It combines file parsing and OCR with structured extraction and automated financial checks, then presents the results in a reviewer-friendly web application where every extracted value can be inspected, corrected, and traced back to its source.
+
+<img src="assets/pp-divider.svg" width="100%" height="10" alt="" />
+
+<a id="project-at-a-glance"></a>
+
+## Project at a Glance
+
+| | |
+|---|---|
+| **Problem** | Financial documents arrive as scanned images, PDFs, spreadsheets, and text files, and the data inside them must be extracted, checked, and reviewed before it can be trusted. |
+| **Solution** | An end-to-end pipeline that ingests nine file formats, extracts invoice fields, validates arithmetic and consistency, and routes uncertain data to a human reviewer. |
+| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4, deployed on Vercel |
+| **Backend** | FastAPI, Pydantic, SQLAlchemy, deployed on Render |
+| **Authentication** | Supabase Auth email/password, with API data access scoped to the verified user |
+| **AI** | Google Gemini structured extraction and a grounded invoice review assistant, with a deterministic extraction fallback |
+| **Quality baseline** | 87.5% field accuracy (84/96) and 12/12 valid fixtures processed on a synthetic regression benchmark |
+| **Try it** | [Live application](https://paper-pulse-two.vercel.app/) and [API health endpoint](https://paperpulse-api.onrender.com/api/health) |
+
+### What this project demonstrates
+
+| Capability | Evidence in the project |
+|---|---|
+| **Full-stack delivery** | A Next.js frontend, FastAPI backend, and Supabase-authenticated production deployment across Vercel, Render, and Supabase. |
+| **Document AI engineering** | Digital PDF text extraction, OpenCV preprocessing with RapidOCR for scans and images, multi-sheet spreadsheet parsing, and Gemini-backed field extraction. |
+| **Reliability by design** | Validation of required fields, arithmetic, duplicates, and cross-document consistency, with uncertain data surfaced for human review. |
+| **Responsible AI use** | The optional Gemini review brief is grounded in stored extracted fields and validation findings, and it never changes or approves a record. |
+| **Security fundamentals** | Bearer-token verification against Supabase Auth, owner-scoped document access, and secrets kept out of source control and the browser. |
+| **Measured quality** | A reproducible synthetic evaluation with reported accuracy, match rate, and latency, presented as a regression baseline rather than a production guarantee. |
+| **Engineering candor** | Operational limits and trade-offs are documented openly in this README. |
 
 <img src="assets/pp-divider.svg" width="100%" height="10" alt="" />
 
@@ -52,11 +80,11 @@ PaperPulse is an AI-assisted document intelligence workspace for invoices, recei
 
 ## Live Demo & Authentication
 
-Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The application uses Supabase email/password authentication; there is no shared public demo credential. Sign-in uses email and password; account creation also requests a full/display name.
+Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The application uses Supabase email/password authentication; there is no shared public demo credential. Sign-in uses email and password, and account creation also requests a full/display name.
 
 ### Dashboard preview
 
-See the workspace in both themes. Select a screenshot to open the full-size image.
+The workspace is shown below in both themes. Select a screenshot to open the full-size image.
 
 <table>
   <thead>
@@ -79,8 +107,10 @@ See the workspace in both themes. Select a screenshot to open the full-size imag
 
 1. Enter your email and password to sign in, or choose **Create an account** and provide your full/display name to register.
 2. If email confirmation is enabled for the Supabase project, confirm the message sent to your inbox, then sign in.
-3. Use the workspace to upload a small, non-sensitive invoice or sample file. Try the dashboard, document inspector, search, and cross-verification.
-4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential. Configure the Supabase Auth redirect URL to include your deployed app origin and local development origin. The login screen shows a brief thank-you animation after successful sign-in. The sidebar shows your saved profile and **Sign out** clears password state. The side panel displays "© 2026 PaperPulse — Tansiv Jubayer. All rights reserved." below the account controls; the login footer repeats the same notice.
+3. Upload a small, non-sensitive invoice or sample file, then explore the dashboard, Document Inspector, search, and cross-verification.
+4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential, so the Supabase Auth redirect URL must include both your deployed app origin and your local development origin.
+
+After a successful sign-in, the login screen shows a brief thank-you animation. The sidebar shows your saved profile, and **Sign out** clears password state. The side panel displays "© 2026 PaperPulse — Tansiv Jubayer. All rights reserved." below the account controls, and the login footer repeats the same notice.
 
 > [!NOTE]
 > Access depends on the live Supabase Auth configuration and API being available. If registration is disabled or confirmation cannot be completed, the project owner must enable/configure email sign-up or provision access through the Supabase project.
@@ -103,20 +133,20 @@ See the workspace in both themes. Select a screenshot to open the full-size imag
 
 #### Ingestion & Extraction
 
-- Ingest PDF, JPG/JPEG, PNG, TIFF, XLSX, XLS, CSV, DOCX, and TXT documents.
-- Extract digital PDF text and OCR scanned pages/images with OpenCV preprocessing and RapidOCR.
-- Parse spreadsheet workbooks and multiple sheets, plus CSV delimiter and encoding variants.
-- Extract invoice fields using Google Gemini when configured, with deterministic local extraction available when it is not.
+- Ingests PDF, JPG/JPEG, PNG, TIFF, XLSX, XLS, CSV, DOCX, and TXT documents.
+- Extracts digital PDF text and applies OCR to scanned pages and images, using OpenCV preprocessing and RapidOCR.
+- Parses spreadsheet workbooks with multiple sheets, plus CSV delimiter and encoding variants.
+- Extracts invoice fields with Google Gemini when configured, and falls back to deterministic local extraction when it is not.
 
 </td>
 <td width="50%" valign="top">
 
 #### Validation & Review
 
-- Validate required fields, arithmetic, duplicates, and cross-document consistency; surface uncertain data for review.
-- Search by keyword, semantic meaning, or hybrid mode; inspect source text, make corrections, and reprocess files.
-- Compare matching invoices across PDF/PDF and PDF/spreadsheet records.
-- Generate an optional Gemini-powered invoice review brief in Document Inspector, grounded in the stored extracted fields and validation findings. It offers review points and suggested checks without changing or approving a record.
+- Validates required fields, arithmetic, duplicates, and cross-document consistency, and surfaces uncertain data for review.
+- Searches by keyword, semantic meaning, or hybrid mode; reviewers can inspect source text, make corrections, and reprocess files.
+- Compares matching invoices across PDF/PDF and PDF/spreadsheet records.
+- Generates an optional Gemini-powered invoice review brief in Document Inspector, grounded in the stored extracted fields and validation findings. The brief offers review points and suggested checks without changing or approving a record.
 
 </td>
 </tr>
@@ -125,19 +155,19 @@ See the workspace in both themes. Select a screenshot to open the full-size imag
 
 #### Access & Security
 
-- Authenticate workspace users with Supabase Auth; API data access is scoped to the verified user.
-- Provide a Supabase email password-recovery flow that updates the Auth credential; the login screen and workspace side panel display the exact notice “© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.”
+- Authenticates workspace users with Supabase Auth, and scopes API data access to the verified user.
+- Provides a Supabase email password-recovery flow that updates the Auth credential. The login screen and workspace side panel display the exact notice “© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.”
 
 </td>
 <td width="50%" valign="top">
 
 #### Workspace Experience
 
-- Use a persistent desktop sidebar and an accessible small-screen navigation drawer. The sidebar account area consolidates user identity and sign-out; the inspector navigation displays a review count.
-- Collapse the desktop sidebar to an icon rail or expand it to show labels. This preference persists in browser `localStorage`; the brand logo remains fixed at the top while navigation items scroll.
-- Keep the workspace frame fixed while its main pane scrolls independently, with responsive sizing, theme tokens, focus states, and consistent button feedback.
-- Use a logo-colored aurora background and translucent glass surfaces across the workspace. Dark mode is the first-visit default; the theme switch persists a user's light/dark choice. File-format filters use distinct, accessible icons with counts.
-- Show a brief animated thank-you experience after sign-in and sign-out with the PaperPulse app icon prominently displayed. Motion honors reduced-motion preferences.
+- Offers a persistent desktop sidebar and an accessible small-screen navigation drawer. The sidebar account area consolidates user identity and sign-out, and the inspector navigation displays a review count.
+- Lets users collapse the desktop sidebar to an icon rail or expand it to show labels. The preference persists in browser `localStorage`, and the brand logo stays fixed at the top while navigation items scroll.
+- Keeps the workspace frame fixed while its main pane scrolls independently, with responsive sizing, theme tokens, focus states, and consistent button feedback.
+- Uses a logo-colored aurora background and translucent glass surfaces across the workspace. Dark mode is the first-visit default, and the theme switch persists a user's light/dark choice. File-format filters use distinct, accessible icons with counts.
+- Shows a brief animated thank-you experience after sign-in and sign-out, with the PaperPulse app icon prominently displayed. Motion honors reduced-motion preferences.
 
 </td>
 </tr>
@@ -179,14 +209,20 @@ flowchart LR
   API --> FILES[Backend local upload directory]
 ```
 
-Production deployment uses Vercel for the Next.js frontend, Render for the FastAPI API, Supabase Auth for login, and a PostgreSQL-compatible database such as Supabase Postgres. The backend validates bearer tokens with Supabase Auth and derives the document owner from the verified user identity. The required profile name is stored as `full_name` in the Supabase Auth user's `user_metadata`; there is no separate application user table or backend name column. On account creation, the supplied name is saved to that metadata, and older sessions without it fall back to a readable name derived from the email prefix. Sign-in does not overwrite the saved name. Password recovery uses Supabase Auth email links, then `auth.updateUser({ password })` updates the credential in Supabase Auth; no separate application password table or SQL migration is used. No SQL migration is required for profile or password recovery.
+### Deployment and identity model
+
+Production deployment uses Vercel for the Next.js frontend, Render for the FastAPI API, Supabase Auth for login, and a PostgreSQL-compatible database such as Supabase Postgres. The backend validates bearer tokens with Supabase Auth and derives the document owner from the verified user identity.
+
+The required profile name is stored as `full_name` in the Supabase Auth user's `user_metadata`; there is no separate application user table or backend name column. On account creation, the supplied name is saved to that metadata, and older sessions without it fall back to a readable name derived from the email prefix. Sign-in does not overwrite the saved name.
+
+Password recovery uses Supabase Auth email links, then `auth.updateUser({ password })` updates the credential in Supabase Auth. No separate application password table or SQL migration is used, and no SQL migration is required for profile or password recovery.
 
 ### Important operational limits
 
 > [!IMPORTANT]
 > Review these limits before relying on the hosted deployment.
 
-- The original uploaded files are stored on the backend filesystem. Supabase Storage is **not integrated**; ephemeral Render filesystems can lose uploads after restart or redeploy.
+- The original uploaded files are stored on the backend filesystem. Supabase Storage is **not integrated**, and ephemeral Render filesystems can lose uploads after a restart or redeploy.
 - Background processing uses a bounded in-process thread pool. It is not a durable distributed queue and does not coordinate across multiple API instances.
 - Semantic vectors are persisted as database blobs and ranked using a process-local NumPy index. Redis and pgvector are not connected to the runtime search path.
 - PDF pages are processed in batches, but extracted content is retained for persistence, so memory requirements still increase with document size.
@@ -257,7 +293,7 @@ docker-compose.yml                   Local multi-service development configurati
 
 ### Prerequisites
 
-- Python 3.12 or later
+- Python 3.14 or later (RapidOCR is installed on Python 3.14+)
 - Node.js 22 or later and npm
 - Optional: a Google Gemini API key for Gemini-backed extraction
 - Optional: Supabase project credentials for local email/password authentication
@@ -276,10 +312,12 @@ Copy-Item .env.example .env
 
 On macOS/Linux, activate with `source .venv/bin/activate` and copy with `cp .env.example .env`.
 
-Edit `backend/.env` as needed. Local defaults use SQLite. To use Gemini, set `LLM_PROVIDER=gemini`, provide `GEMINI_API_KEY`, and use an available model such as `GEMINI_MODEL=gemini-3.5-flash-lite`; without a key, set `LLM_PROVIDER=none` for deterministic extraction. Start the API from `backend/`:
+Edit `backend/.env` as needed. Local defaults use SQLite. To use Gemini, set `LLM_PROVIDER=gemini`, provide `GEMINI_API_KEY`, and use an available model such as `GEMINI_MODEL=gemini-3.5-flash-lite`. Without a key, set `LLM_PROVIDER=none` for deterministic extraction.
 
 > [!IMPORTANT]
-> Keep `GEMINI_API_KEY` only in the backend environment (local `backend/.env`, or Render service environment variables). Gemini API requests send the key in Google's `x-goog-api-key` request header; the frontend never receives it. The Inspector's **Generate review** action sends the selected document's extracted invoice fields and validation findings to Gemini. Configure the key to enable it; otherwise, the endpoint returns an explanatory unavailable response. Rotate a key if it has been shared or exposed.
+> Keep `GEMINI_API_KEY` only in the backend environment (local `backend/.env`, or Render service environment variables). Gemini API requests send the key in Google's `x-goog-api-key` request header, and the frontend never receives it. The Inspector's **Generate review** action sends the selected document's extracted invoice fields and validation findings to Gemini. Configure the key to enable it; otherwise, the endpoint returns an explanatory unavailable response. Rotate a key if it has been shared or exposed.
+
+Start the API from `backend/`:
 
 ```bash
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -298,7 +336,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` using the project URL and publishable/anon key. Visit <http://localhost:3000>.
+Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` using the project URL and publishable/anon key. Then visit <http://localhost:3000>.
 
 ### Environment variables
 
@@ -309,18 +347,27 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set 
 
 | Variable | Service | Description |
 |---|---|---|
+| `APP_NAME` | Backend | API service name shown in health and OpenAPI metadata |
+| `APP_VERSION` | Backend | API version shown in health and OpenAPI metadata |
 | `DATABASE_URL` | Backend | Optional SQLAlchemy database URL; defaults to local SQLite |
 | `ENVIRONMENT` | Backend | Set to `production` to enable production auth requirements |
 | `CORS_ORIGINS` | Backend | JSON array of exact allowed browser origins |
 | `SUPABASE_URL` | Backend | Supabase project URL used for token validation |
 | `SUPABASE_ANON_KEY` | Backend | Supabase publishable/anon key used by the Auth API; not service-role |
+| `API_KEY` | Backend | Optional API key accepted by the API |
+| `USER_TOKENS` | Backend | Legacy authentication fallback; remove after Supabase Auth is configured |
 | `GEMINI_API_KEY` | Backend | Google AI API key for Gemini extraction and AI review; keep private |
 | `LLM_PROVIDER` | Backend | `gemini` or `none` |
 | `GEMINI_MODEL` | Backend | Gemini model identifier; default is `gemini-3.5-flash-lite` |
 | `MAX_FILE_SIZE_MB` | Backend | Upload size limit |
 | `MAX_WORKERS` | Backend | In-process worker concurrency |
+| `OCR_CONFIDENCE_THRESHOLD` | Backend | OCR confidence level below which a document is flagged for review |
 | `PDF_PAGE_BATCH_SIZE` | Backend | Number of PDF pages processed in each batch |
+| `PDF_TEXT_THRESHOLD` | Backend | Text length used to distinguish digital PDF text from scanned pages |
 | `OCR_DPI` | Backend | PDF rasterization resolution |
+| `AMOUNT_TOLERANCE` | Backend | Allowed difference when validating monetary totals |
+| `EMBEDDING_MODEL` | Backend | FastEmbed model used to create semantic search vectors |
+| `SEMANTIC_MIN_SCORE` | Backend | Minimum semantic similarity score for search results |
 | `NEXT_PUBLIC_API_URL` | Frontend | Backend origin, without a trailing slash |
 | `NEXT_PUBLIC_SUPABASE_URL` | Frontend | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Frontend | Browser-safe Supabase publishable/anon key |
@@ -336,7 +383,7 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set 
 
 ## Tests & Evaluation
 
-Run backend tests and the synthetic evaluation from `backend/`:
+Run the backend tests and the synthetic evaluation from `backend/`:
 
 ```bash
 python -m pytest tests -q
@@ -361,7 +408,9 @@ npm run build
 
 </div>
 
-The latest local synthetic evaluation reports **87.5% field accuracy (84/96)**, **75.0% exact document match (9/12)**, **12/12 valid fixture success**, **3/3 intentionally malformed fixture catches**, **1,754.83 ms mean processing time**, and **5,343.54 ms P95**. The benchmark uses a small generated corpus and deterministic extraction; it is a regression baseline, not a production quality or throughput guarantee. Consult [EVALUATION_REPORT.md](EVALUATION_REPORT.md) for dataset and method details.
+The latest local synthetic evaluation reports **87.5% field accuracy (84/96)**, **75.0% exact document match (9/12)**, **12/12 valid fixture success**, **3/3 intentionally malformed fixture catches**, **1,754.83 ms mean processing time**, and **5,343.54 ms P95**.
+
+The benchmark uses a small generated corpus and deterministic extraction, so it is a regression baseline, not a production quality or throughput guarantee. Consult [EVALUATION_REPORT.md](EVALUATION_REPORT.md) for dataset and method details.
 
 <img src="assets/pp-divider.svg" width="100%" height="10" alt="" />
 
@@ -369,7 +418,9 @@ The latest local synthetic evaluation reports **87.5% field accuracy (84/96)**, 
 
 ## Deployment
 
-Use the [step-by-step Supabase, Render, and Vercel deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md). It covers environment setup, authentication, exact CORS configuration, health checks, free-tier constraints, and deployment verification. The configured frontend URL is [paper-pulse-two.vercel.app](https://paper-pulse-two.vercel.app/); API health is at [paperpulse-api.onrender.com/api/health](https://paperpulse-api.onrender.com/api/health).
+Follow the [step-by-step Supabase, Render, and Vercel deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md). It covers environment setup, authentication, exact CORS configuration, health checks, free-tier constraints, and deployment verification.
+
+The configured frontend URL is [paper-pulse-two.vercel.app](https://paper-pulse-two.vercel.app/), and API health is available at [paperpulse-api.onrender.com/api/health](https://paperpulse-api.onrender.com/api/health).
 
 <img src="assets/pp-divider.svg" width="100%" height="10" alt="" />
 
@@ -395,8 +446,7 @@ Use the [step-by-step Supabase, Render, and Vercel deployment guide](docs/DEPLOY
 > [!WARNING]
 > Treat uploaded invoices and receipts as sensitive data; use synthetic or non-sensitive files in demonstrations.
 
-- Treat uploaded invoices and receipts as sensitive data; use synthetic or non-sensitive files in demonstrations.
-- Production API routes require a valid Supabase Auth bearer token and scope document records to the authenticated owner.
+- When Supabase Auth is configured, API routes verify bearer tokens and scope document records to the authenticated user. A `USER_TOKENS` fallback remains for legacy deployments during migration.
 - Keep database credentials, AI keys, Supabase service-role keys, and tokens out of source control. Rotate any credential that has been exposed.
 - Gemini-backed extraction sends extracted document content to Google's API. Review applicable data-handling requirements before processing confidential files.
 - Configure exact CORS origins and TLS for deployments. Do not disable authentication to work around a token or deployment issue.
