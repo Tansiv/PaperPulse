@@ -27,6 +27,7 @@ PaperPulse turns business documents into reviewable, searchable financial data. 
 | Semantic Search | Search indexed documents by meaning |
 
 The navigation collapses behind a mobile-friendly menu toggle on narrow screens and remains persistent in the desktop sidebar.
+Sidebar navigation uses a slim active rail, clear icon states, and restrained hover motion; the same active and hover feedback carries into the compact mobile navigation.
 
 ### Visual theme
 
