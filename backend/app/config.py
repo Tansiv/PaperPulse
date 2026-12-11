@@ -49,8 +49,9 @@ class Settings(BaseSettings):
     ]
     API_KEY: str | None = None  # Optional bearer/header API key for production
     ENVIRONMENT: str = "development"
-    # Production format: JSON object mapping opaque bearer tokens to stable user IDs.
-    USER_TOKENS: dict[str, str] = {}
+    # Keep the raw environment value textual so malformed JSON cannot prevent
+    # the service from booting. It is validated when authenticating requests.
+    USER_TOKENS: str = "{}"
 
 
 settings = Settings()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -50,14 +51,25 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
 
 def get_current_user(authorization: str | None = Header(default=None)) -> str:
     """Resolve a user from a configured opaque bearer token; require it in production."""
-    if not settings.USER_TOKENS:
+    configured = settings.USER_TOKENS
+    if isinstance(configured, str):
+        try:
+            configured = json.loads(configured)
+        except (json.JSONDecodeError, TypeError):
+            configured = None
+    if not isinstance(configured, dict) or any(
+        not isinstance(token, str) or not isinstance(user_id, str)
+        for token, user_id in configured.items()
+    ):
+        raise HTTPException(status_code=503, detail="User authentication configuration is invalid")
+    if not configured:
         if settings.ENVIRONMENT.lower() == "production":
             raise HTTPException(status_code=503, detail="User authentication is not configured")
         return "local"
     scheme, _, token = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(status_code=401, detail="Bearer authentication required")
-    for configured_token, user_id in settings.USER_TOKENS.items():
+    for configured_token, user_id in configured.items():
         if hmac.compare_digest(token, configured_token):
             return user_id
     raise HTTPException(status_code=401, detail="Invalid bearer token")
