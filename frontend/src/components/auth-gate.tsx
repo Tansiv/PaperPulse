@@ -157,7 +157,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           </form>
           {mode === "signin" && <button className="auth-mode auth-forgot" type="button" onClick={() => { setMode("forgot"); setMessage(""); }}>{"Forgot password?"}</button>}
           {mode !== "reset" && <button className="auth-mode" type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMessage(""); }}>{mode === "signin" || mode === "forgot" ? "New to PaperPulse? Create an account" : "Already have an account? Sign in"}</button>}
-          <p className="auth-copyright">© {new Date().getFullYear()} PaperPulse · Created by Tansiv Jubayer</p>
+          <p className="auth-copyright">© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.</p>
         </section>
       </main>
     );

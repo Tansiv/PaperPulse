@@ -1144,7 +1144,7 @@ function AccountCard() {
 }
 
 function Attribution() {
-  return <p className="sidebar-attribution">Developed by Tansiv Jubayer.</p>;
+  return <p className="sidebar-attribution">© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.</p>;
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {

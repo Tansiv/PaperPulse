@@ -22,7 +22,7 @@ Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The
 1. Enter your email and password to sign in, or choose **Create an account** and provide your full/display name to register.
 2. If email confirmation is enabled for the Supabase project, confirm the message sent to your inbox, then sign in.
 3. Use the workspace to upload a small, non-sensitive invoice or sample file. Try the dashboard, document inspector, search, and cross-verification.
-4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential. Configure the Supabase Auth redirect URL to include your deployed app origin and local development origin. The login screen shows a brief thank-you animation after successful sign-in. The sidebar shows your saved profile and **Sign out** clears password state. A small “Developed by Tansiv Jubayer.” attribution appears below the account controls in the navigation panel.
+4. If needed, choose **Forgot password?** and follow the email link to set a new password. Supabase Auth stores the updated password credential. Configure the Supabase Auth redirect URL to include your deployed app origin and local development origin. The login screen shows a brief thank-you animation after successful sign-in. The sidebar shows your saved profile and **Sign out** clears password state. The side panel and login footer display the notice “© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.” below the account controls.
 
 Access depends on the live Supabase Auth configuration and API being available. If registration is disabled or confirmation cannot be completed, the project owner must enable/configure email sign-up or provision access through the Supabase project. The API can take time to wake on a free Render instance. Check [API health](https://paperpulse-api.onrender.com/api/health) if the workspace cannot load. Do not enter sensitive production documents into a public demonstration.
 
@@ -42,7 +42,7 @@ Access depends on the live Supabase Auth configuration and API being available. 
 - Keep the workspace frame fixed while its main pane scrolls independently, with responsive sizing, theme tokens, focus states, and consistent button feedback.
 - Use a logo-colored aurora background and translucent glass surfaces across the workspace. Dark mode is the first-visit default; the theme switch persists a user's light/dark choice. File-format filters use distinct, accessible icons with counts.
 - Show a brief animated thank-you experience after sign-in and sign-out with the PaperPulse app icon prominently displayed. Motion honors reduced-motion preferences.
-- Provide a Supabase email password-recovery flow that updates the Auth credential; the login screen includes a subtle copyright note crediting Tansiv Jubayer.
+- Provide a Supabase email password-recovery flow that updates the Auth credential; the login screen and workspace side panel display the exact notice “© 2026 PaperPulse — Tansiv Jubayer. All rights reserved.”
 
 ## Application Areas
 
