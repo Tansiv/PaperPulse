@@ -2,7 +2,7 @@
 
 ## Frontend presentation
 
-The Next.js client initializes dark mode for first-time visitors, persists the user's light/dark selection in local storage, and applies it through the root `data-theme` attribute before rendering. Both palettes use logo-derived cyan/blue accents, layered glass surfaces, and a softly drifting aurora mesh background. Dark mode uses luminous blue/purple accents; light mode uses airy pale surfaces. Theme styling is isolated in `frontend/src/app/globals.css` and does not change the API or processing architecture. Motion effects include reduced-motion fallbacks.
+The Next.js client initializes dark mode for first-time visitors, persists the user's light/dark selection in local storage, and applies it through the root `data-theme` attribute before rendering. The inline pre-hydration theme initializer intentionally changes only the root HTML attribute, which uses `suppressHydrationWarning`; React content begins from a consistent server/client default and applies a saved preference after hydration. Both palettes use logo-derived cyan/blue accents, layered glass surfaces, and a softly drifting aurora mesh background. Dark mode uses luminous blue/purple accents; light mode uses airy pale surfaces. Theme styling is isolated in `frontend/src/app/globals.css` and does not change the API or processing architecture. Motion effects include reduced-motion fallbacks.
 
 ### Workspace layout and interaction
 
