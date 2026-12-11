@@ -35,7 +35,7 @@ PaperPulse supports persistent light and dark themes through the compact animate
 
 ### Typography
 
-The interface pairs **Space Grotesk** for expressive headings, **DM Sans** for readable body and control text, and **JetBrains Mono** for code and technical values. Next.js loads the font files with `display: swap`; CSS variables provide system fallback stacks. Fluid `clamp()` tokens (`--type-h1` through `--type-h6`, `--type-body`, and `--type-caption`) scale the hierarchy across screen sizes while preserving legibility.
+The interface uses **Inter** for headings, body copy, and controls, with **JetBrains Mono** reserved for code and technical values. This restrained pairing suits a dense document-review dashboard. Next.js loads both fonts with `display: swap`, backed by system fallbacks. Fluid `clamp()` tokens (`--type-h1` through `--type-h6`, `--type-body`, and `--type-caption`) keep titles, KPI values, and labels balanced across screen sizes.
 
 ## How it is built
 

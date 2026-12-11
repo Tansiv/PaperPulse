@@ -416,29 +416,29 @@ function DashboardPage() {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Total Documents</p>
             <p className="text-2xl font-bold mt-1">{stats?.total ?? 0}</p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Completed</p>
             <p className="text-2xl font-bold text-emerald-600 mt-1">
               {stats?.completed ?? 0}
             </p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Needs Review</p>
             <p className="text-2xl font-bold text-amber-600 mt-1">
               {stats?.needs_review ?? 0}
             </p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Failed</p>
             <p className="text-2xl font-bold text-rose-600 mt-1">
               {stats?.failed ?? 0}
             </p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs col-span-2 sm:col-span-1">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs col-span-2 sm:col-span-1">
             <p className="text-xs text-slate-500">Avg Latency</p>
             <p className="text-2xl font-bold text-slate-800 mt-1">
               {stats?.avg_processing_time_ms !== null && stats?.avg_processing_time_ms !== undefined
@@ -446,7 +446,7 @@ function DashboardPage() {
                 : "—"}
             </p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="dashboard-kpi-card bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <p className="text-xs text-slate-500">Success Rate</p>
             <p className="text-2xl font-bold text-indigo-700 mt-1">{stats?.success_rate_pct ?? 0}%</p>
           </div>
@@ -1042,7 +1042,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
-  return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">{eyebrow}</p><h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-slate-500">{description}</p></div>{action}</div>;
+  return <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-600">{eyebrow}</p><h1 className="page-heading-title font-bold text-slate-900">{title}</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">{description}</p></div>{action}</div>;
 }
 
 function BatchUploadPage() {
