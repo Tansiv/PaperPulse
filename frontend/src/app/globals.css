@@ -1033,3 +1033,6 @@ button:not(:disabled):focus-visible {
   .signout-card, .signout-card:hover { animation: none; transform: none; transition: none; }
   .signout-mascot-hand, .signout-orbit, .signout-title span, .signout-progress span { animation: none; }
 }
+
+.auth-copyright { margin: 22px 0 0; color: var(--muted); font-size: 11px; text-align: center; opacity: .78; }
+.signout-message { animation: auth-card-in 450ms ease-out both; }

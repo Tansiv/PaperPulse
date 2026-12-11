@@ -67,3 +67,7 @@ Run from `backend/`:
 ```
 
 The current verification run completed **15 passed** with 3 upstream deprecation/future warnings. Frontend `npm run lint` and `npm run build` both passed; the production dependency audit reported no vulnerabilities. The benchmark completed successfully with current measurements in the evaluation report.
+
+## Authentication updates
+
+The login screen now links to Supabase Auth email password recovery. The reset callback enters a password-recovery mode, and a successful `auth.updateUser({ password })` changes the credential in Supabase Auth; the app has no separate password table or SQL migration. Sign-in shows a short thank-you animation before displaying the workspace, and the login form includes a subtle Tansiv Jubayer copyright credit. Verification requires a configured Supabase project and access to its configured email delivery, so the end-to-end email round trip should be smoke-tested on each deployment after adding that origin to Auth Redirect URLs.
