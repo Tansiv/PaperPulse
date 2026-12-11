@@ -13,27 +13,50 @@
   --type-h6: clamp(0.8125rem, 0.8rem + 0.04vw, 0.85rem);
   color-scheme: light;
   --background: #f8fafc;
+  --app-background: radial-gradient(ellipse at 8% 0%, rgb(103 232 249 / 48%), transparent 38%), radial-gradient(ellipse at 94% 92%, rgb(129 140 248 / 32%), transparent 34%), radial-gradient(circle at 54% 10%, rgb(251 191 36 / 14%), transparent 28%), linear-gradient(145deg, #f8fbff 0%, #edf5ff 54%, #f8faff 100%);
   --foreground: #111827;
-  --surface: #ffffff;
+  --surface: rgb(255 255 255 / 84%);
   --line: #a5f3fc;
   --muted: #64748b;
   --brand: #38bdf8;
   --brand-dark: #0ea5e9;
   --ring: rgba(56, 189, 248, 0.3);
   --accent: #a5f3fc;
+  --glass-bg: rgb(255 255 255 / 68%);
+  --glass-bg-strong: rgb(255 255 255 / 84%);
+  --glass-bg-subtle: rgb(255 255 255 / 52%);
+  --glass-input-bg: rgb(255 255 255 / 74%);
+  --glass-border: rgb(255 255 255 / 72%);
+  --glass-shadow: 0 8px 32px rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 42%);
+  --glass-shadow-hover: 0 14px 34px rgb(15 23 42 / 12%), inset 0 1px 0 rgb(255 255 255 / 62%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 38%);
+  --glass-blur: 16px;
+  --aurora-cyan: #22d3ee;
+  --aurora-blue: #2563eb;
+  --aurora-indigo: #4338ca;
+  --aurora-gold: #f59e0b;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #181818;
+  --background: #101626;
+  --app-background: radial-gradient(ellipse at 8% 0%, rgb(34 211 238 / 22%), transparent 38%), radial-gradient(ellipse at 94% 92%, rgb(67 56 202 / 30%), transparent 36%), radial-gradient(circle at 54% 4%, rgb(245 158 11 / 12%), transparent 24%), linear-gradient(145deg, #081326 0%, #101b38 54%, #171940 100%);
   --foreground: #f8f8f8;
-  --surface: rgb(248 248 248 / 8%);
-  --line: rgb(200 200 200 / 22%);
-  --muted: #c8c8c8;
-  --brand: #c8c8c8;
-  --brand-dark: #a8a8a8;
-  --ring: rgba(200, 200, 200, 0.3);
-  --accent: #a8a8a8;
+  --surface: rgb(18 22 33 / 78%);
+  --line: rgb(255 255 255 / 16%);
+  --muted: #cbd5e1;
+  --brand: #38bdf8;
+  --brand-dark: #7dd3fc;
+  --ring: rgb(56 189 248 / 42%);
+  --accent: #7dd3fc;
+  --glass-bg: rgb(18 22 33 / 68%);
+  --glass-bg-strong: rgb(18 22 33 / 82%);
+  --glass-bg-subtle: rgb(18 22 33 / 56%);
+  --glass-input-bg: rgb(15 23 42 / 56%);
+  --glass-border: rgb(255 255 255 / 12%);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 8%);
+  --glass-shadow-hover: 0 14px 36px rgb(0 0 0 / 46%), inset 0 1px 0 rgb(255 255 255 / 13%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 9%);
 }
 
 * { box-sizing: border-box; }
@@ -48,6 +71,28 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  background: var(--app-background);
+  background-attachment: fixed;
+}
+
+.workspace-shell::before {
+  position: fixed;
+  inset: -18%;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 18% 26%, color-mix(in srgb, var(--aurora-cyan) 14%, transparent), transparent 34%),
+    radial-gradient(ellipse at 78% 24%, color-mix(in srgb, var(--aurora-indigo) 13%, transparent), transparent 32%),
+    radial-gradient(ellipse at 55% 86%, color-mix(in srgb, var(--aurora-gold) 8%, transparent), transparent 28%);
+  content: "";
+  pointer-events: none;
+  filter: blur(26px) saturate(118%);
+  opacity: .9;
+  animation: aurora-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
 }
 .workspace-sidebar {
   position: sticky;
@@ -120,13 +165,15 @@ html { min-width: 320px; background: var(--background); }
 body {
   min-height: 100vh;
   margin: 0;
-  background: var(--background);
+  background: var(--app-background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-ui);
   font-size: var(--type-body);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: color 220ms ease, background-color 220ms ease;
 }
 
 h1, h2, h3, h4, h5, h6 { font-family: var(--font-ui); color: var(--foreground); line-height: 1.25; text-wrap: balance; }
@@ -542,4 +589,447 @@ table { border-collapse: separate; border-spacing: 0; }
 
 @media (max-width: 1023px) {
   .sidebar-account-card { max-width: 420px; }
+}
+
+/* Cohesive glass surfaces: blur only the large, stable layers. */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  transition: color 220ms ease, background-color 220ms ease;
+}
+
+.workspace-shell,
+.auth-screen {
+  background: var(--app-background);
+  background-attachment: fixed;
+}
+
+.workspace-main-scroll { position: relative; z-index: 1; }
+
+.workspace-main-scroll,
+.workspace-main-scroll .bg-slate-50 {
+  background-color: transparent !important;
+}
+
+/* Keep every white utility surface translucent in both themes without
+   placing a costly backdrop filter on nested cells and controls. */
+.workspace-shell .bg-white,
+.workspace-shell .bg-white\/95 {
+  background: var(--glass-bg-strong) !important;
+  border-color: var(--glass-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.workspace-sidebar,
+.workspace-topbar,
+.workspace-main-scroll > header,
+.mobile-nav-drawer,
+.dashboard-filter-panel,
+.dashboard-document-panel,
+.dashboard-summary-card,
+.workspace-main-scroll main > .rounded-xl.border.bg-white,
+.workspace-main-scroll main > .rounded-2xl.border.bg-white,
+.workspace-main-scroll main > .grid > section.rounded-xl.border.bg-white,
+.auth-card {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-bg) !important;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+}
+
+.workspace-topbar,
+.workspace-main-scroll > header {
+  background: color-mix(in srgb, var(--glass-bg-strong) 82%, transparent) !important;
+}
+
+.dashboard-kpi-card {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-bg-strong) !important;
+  box-shadow: var(--glass-shadow);
+}
+
+.dashboard-summary-card,
+.dashboard-filter-panel,
+.dashboard-document-panel {
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-summary-card:hover,
+  .dashboard-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--brand) 42%, var(--glass-border)) !important;
+    box-shadow: var(--glass-shadow-hover);
+  }
+}
+
+.sidebar-brand,
+.sidebar-account-wrap,
+.sidebar-account-card,
+.sidebar-collapse-toggle,
+.header-action,
+.mobile-drawer-close,
+.theme-toggle {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border);
+}
+
+.sidebar-account-card {
+  box-shadow: var(--glass-highlight);
+}
+
+.workspace-shell input,
+.workspace-shell select,
+.workspace-shell textarea,
+.auth-input-wrap {
+  border-color: color-mix(in srgb, var(--foreground) 18%, var(--glass-border));
+  background-color: var(--glass-input-bg) !important;
+  color: var(--foreground);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.workspace-shell input::placeholder,
+.workspace-shell textarea::placeholder {
+  color: var(--muted);
+  opacity: .82;
+}
+
+.workspace-shell select option {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.workspace-shell button.border:not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]),
+.workspace-shell .file-type-chip {
+  border-color: var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--foreground);
+  box-shadow: var(--glass-highlight);
+}
+
+.workspace-shell button.border:hover,
+.workspace-shell .file-type-chip:hover,
+.workspace-shell .file-type-chip.is-selected {
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--glass-border));
+  background: color-mix(in srgb, var(--brand) 15%, var(--glass-bg-strong));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell::before { animation: none; }
+}
+
+.workspace-shell .bg-blue-600,
+.workspace-shell .bg-indigo-600,
+.workspace-shell .bg-sky-700 {
+  background-color: #0284c7 !important;
+  color: #fff !important;
+  box-shadow: 0 5px 16px rgb(2 132 199 / 22%);
+}
+
+:root[data-theme="dark"] .workspace-shell .bg-blue-600,
+:root[data-theme="dark"] .workspace-shell .bg-indigo-600,
+:root[data-theme="dark"] .workspace-shell .bg-sky-700 {
+  background-color: #38bdf8 !important;
+  color: #071523 !important;
+}
+
+.workspace-shell table {
+  color: var(--foreground);
+}
+
+.workspace-shell tbody tr:hover td {
+  background-color: color-mix(in srgb, var(--brand) 9%, var(--glass-bg-subtle));
+}
+
+.auth-card {
+  background: var(--glass-bg-strong) !important;
+  box-shadow: var(--glass-shadow-hover), var(--glass-highlight);
+}
+
+.auth-input-wrap:focus-within {
+  border-color: var(--brand-dark);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+@supports not ((backdrop-filter: blur(1px))) {
+  .workspace-sidebar,
+  .workspace-topbar,
+  .workspace-main-scroll > header,
+  .mobile-nav-drawer,
+  .dashboard-filter-panel,
+  .dashboard-document-panel,
+  .dashboard-summary-card,
+  .workspace-main-scroll main > .rounded-xl.border.bg-white,
+  .workspace-main-scroll main > .rounded-2xl.border.bg-white,
+  .workspace-main-scroll main > .grid > section.rounded-xl.border.bg-white,
+  .auth-card {
+    background: var(--surface) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-summary-card,
+  .dashboard-filter-panel,
+  .dashboard-document-panel { transition: none; }
+}
+
+.workspace-shell .file-type-chip {
+  min-height: 38px;
+  gap: 7px;
+  padding: 4px 7px 4px 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg-strong);
+  color: var(--foreground);
+  box-shadow: var(--glass-highlight);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.file-type-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--file-accent) 18%, transparent);
+  border-radius: 8px;
+  background: var(--file-tint);
+  color: var(--file-accent);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+}
+
+.file-type-icon--pdf { --file-accent: #b91c1c; --file-tint: #fee2e2; }
+.file-type-icon--word { --file-accent: #0369a1; --file-tint: #e0f2fe; }
+.file-type-icon--text { --file-accent: #334155; --file-tint: #e2e8f0; }
+.file-type-icon--spreadsheet { --file-accent: #047857; --file-tint: #d1fae5; }
+.file-type-icon--presentation { --file-accent: #c2410c; --file-tint: #ffedd5; }
+.file-type-icon--ebook { --file-accent: #6d28d9; --file-tint: #ede9fe; }
+.file-type-icon--image { --file-accent: #4338ca; --file-tint: #e0e7ff; }
+.file-type-icon--document { --file-accent: #475569; --file-tint: #e2e8f0; }
+
+.workspace-shell .file-type-count {
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  border-radius: 7px;
+  background: var(--glass-bg-subtle);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.workspace-shell .file-type-chip:hover,
+.workspace-shell .file-type-chip.is-selected {
+  transform: translateY(-1px) scale(1.025);
+  border-color: color-mix(in srgb, var(--brand) 58%, var(--glass-border));
+  background: color-mix(in srgb, var(--brand) 10%, var(--glass-bg-strong));
+  box-shadow: 0 5px 16px var(--ring), var(--glass-highlight);
+}
+
+.workspace-shell .file-type-chip:hover .file-type-icon,
+.workspace-shell .file-type-chip.is-selected .file-type-icon {
+  transform: scale(1.05);
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--file-accent) 22%, transparent);
+}
+
+:root[data-theme="dark"] .file-type-icon {
+  border-color: color-mix(in srgb, var(--file-accent) 30%, var(--glass-border));
+  background: color-mix(in srgb, var(--file-accent) 23%, var(--glass-bg));
+  color: color-mix(in srgb, var(--file-accent) 58%, white);
+}
+
+:root[data-theme="dark"] .workspace-shell .file-type-chip.is-selected {
+  border-color: color-mix(in srgb, var(--brand) 70%, var(--glass-border));
+  box-shadow: 0 0 0 2px rgb(56 189 248 / 14%), 0 6px 18px rgb(0 0 0 / 25%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell .file-type-chip,
+  .file-type-icon { transition: none; }
+}
+
+/* Sidebar children stay on the same glass layer in dark mode; no opaque
+   utility background should appear behind the icon rail or account card. */
+:root[data-theme="dark"] .workspace-sidebar,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-brand,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-navigation,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-account-wrap,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-account-card,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-collapse-toggle {
+  background: transparent !important;
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .workspace-sidebar .sidebar-account-card {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 5%) !important;
+}
+
+:root[data-theme="dark"] .workspace-sidebar .sidebar-account-card:hover,
+:root[data-theme="dark"] .workspace-sidebar .sidebar-collapse-toggle:hover {
+  background: rgb(255 255 255 / 9%) !important;
+}
+
+.sidebar-collapsed .sidebar-brand .sidebar-collapse-toggle:hover {
+  transform: translateX(-50%) translateY(-1px);
+}
+
+/* Shared motion for every interactive button, with a reduced-motion escape
+   hatch and a stronger keyboard focus ring. */
+button:not(:disabled) {
+  will-change: transform;
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  background-image: linear-gradient(112deg, transparent 20%, rgb(255 255 255 / 20%) 48%, transparent 76%);
+  background-size: 220% 100%;
+  animation: button-sheen 700ms ease-out both;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+
+button:not(:disabled):active {
+  transform: translateY(0) scale(.975);
+  filter: brightness(.98);
+}
+
+button:not(:disabled):focus-visible {
+  box-shadow: 0 0 0 3px var(--ring), 0 5px 18px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled) { will-change: auto; }
+  button:not(:disabled):hover,
+  button:not(:disabled):active { transform: none; }
+}
+
+@keyframes button-sheen {
+  from { background-position: 130% 0; }
+  to { background-position: -25% 0; }
+}
+
+.signout-screen {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.signout-screen::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgb(34 211 238 / 15%), transparent 30%);
+  content: "";
+  pointer-events: none;
+}
+
+.signout-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 430px);
+  padding: clamp(30px, 6vw, 52px) clamp(24px, 6vw, 48px) 32px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 30px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow-hover), inset 0 1px 0 rgb(255 255 255 / 16%);
+  text-align: center;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  transform: perspective(1000px) rotateX(1deg) rotateY(-1deg);
+  transition: transform 500ms cubic-bezier(.2,.8,.2,1), box-shadow 500ms ease;
+  animation: signout-card-in 650ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.signout-card::before {
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 72%), transparent);
+  content: "";
+}
+
+.signout-card:hover {
+  transform: perspective(1000px) rotateX(-1deg) rotateY(2deg) translateY(-5px);
+  box-shadow: var(--glass-shadow-hover), 0 0 42px rgb(34 211 238 / 14%);
+}
+
+.signout-orbit {
+  position: absolute;
+  top: 18px;
+  right: 21px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--aurora-cyan) 45%, transparent);
+  border-radius: 50%;
+  color: var(--aurora-cyan);
+  animation: signout-orbit 4s ease-in-out infinite;
+}
+
+.signout-mascot {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--aurora-cyan) 30%, var(--glass-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--aurora-cyan) 10%, var(--glass-bg-subtle));
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.signout-mascot-hand {
+  width: 22px;
+  height: 22px;
+  color: var(--aurora-gold);
+  transform-origin: 70% 75%;
+  animation: signout-wave 1.1s ease-in-out infinite;
+}
+
+.signout-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.signout-title {
+  display: flex;
+  justify-content: center;
+  gap: .25em;
+  margin: 9px 0 10px;
+  color: var(--foreground);
+  font-size: clamp(2.25rem, 9vw, 3.7rem);
+  font-weight: 800;
+  letter-spacing: -.07em;
+}
+
+.signout-title span { animation: signout-word 700ms cubic-bezier(.2,.8,.2,1) both; }
+.signout-title span:last-child { color: var(--aurora-cyan); animation-delay: 120ms; }
+.signout-message { margin: 0 auto; max-width: 280px; color: var(--muted); font-size: 14px; }
+.signout-progress { height: 3px; margin: 25px auto 0; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.signout-progress span { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--aurora-blue), var(--aurora-cyan), var(--aurora-gold)); animation: signout-progress 1.5s ease-in-out both; }
+
+@keyframes signout-card-in { from { opacity: 0; transform: perspective(1000px) rotateX(8deg) rotateY(-8deg) translateY(18px) scale(.96); } to { opacity: 1; transform: perspective(1000px) rotateX(1deg) rotateY(-1deg); } }
+@keyframes signout-wave { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-20deg) translateY(-2px); } }
+@keyframes signout-orbit { 50% { transform: rotate(18deg) translateY(-3px); } }
+@keyframes signout-word { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes signout-progress { from { transform: translateX(-110%); } to { transform: translateX(270%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .signout-card, .signout-card:hover { animation: none; transform: none; transition: none; }
+  .signout-mascot-hand, .signout-orbit, .signout-title span, .signout-progress span { animation: none; }
 }

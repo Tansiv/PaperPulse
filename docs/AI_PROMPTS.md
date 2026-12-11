@@ -1,6 +1,6 @@
 # AI Prompts and Development Disclosure
 
-The PaperPulse interface theme is presentation-only and does not affect prompts, extraction, validation, or model selection. See the [README visual theme notes](../README.md#visual-theme) for the current light/dark palette.
+The PaperPulse interface theme is presentation-only and does not affect prompts, extraction, validation, or model selection. See the [README feature summary](../README.md#key-features) for the current theme and interaction details.
 
 ## Financial document extraction
 

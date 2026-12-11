@@ -12,7 +12,7 @@
 | 4. Backend API | Verified by tests | `main.py` exposes upload, listing/detail/status, search, corrections, reprocessing, deletion, analytics, and cross-verification. OCR/extraction run in a bounded in-process worker pool with startup recovery. |
 | 5. Database and search | Implemented with scale limits | SQLAlchemy models persist document metadata, page text, structured fields, errors, history, and embeddings. Keyword and semantic/hybrid search exist. Embedding ranking is process-local; Redis and pgvector are not wired into runtime. |
 | 6. Frontend | Build verified | Next.js provides dashboard, batch upload, document inspector, semantic search, and cross-verification routes. The viewport-locked desktop shell keeps the sidebar visible while the main pane scrolls; narrow layouts use a toggleable navigation drawer. The account panel is in the sidebar/drawer and uses the existing Supabase sign-out flow. Full interactive browser/viewport testing was not part of this audit run. |
-| 7. Testing and evaluation | Verified | Backend suite: 14 passed. The regenerated synthetic benchmark reports 87.5% field accuracy, 75.0% exact match, 100% valid-fixture success, and 100% catch rate for intentionally invalid fixtures. See `EVALUATION_REPORT.md`. |
+| 7. Testing and evaluation | Verified locally | Backend suite: 15 passed. The synthetic benchmark reports 87.5% field accuracy, 75.0% exact match, 100% valid-fixture success, and 100% catch rate for intentionally invalid fixtures. See `EVALUATION_REPORT.md`. |
 
 ## Repository inventory
 
@@ -23,15 +23,17 @@
 
 ## Frontend theme update
 
-The shared stylesheet defines responsive type/color tokens, light/dark themes, button interaction states, visible focus rings, reduced-motion handling, and translucent sticky headers. The app shell is constrained to `100dvh`, with independent main-pane scrolling and thin scrollbars. Desktop navigation remains visible and can collapse to a persistent local icon rail; its logo stays at the top while navigation scrolls. Small viewports use a slide-over drawer. The sidebar account area shows Supabase profile name, generated initials, email, and sign-out; the login form clears its password on sign-out. Profile names are kept in Supabase Auth metadata (`full_name`), so the API schema and database tables need no user-name migration.
+The shared stylesheet defines responsive type/color tokens, dark-by-default and light themes, logo-colored aurora mesh, glass surfaces, button interaction states, visible focus rings, reduced-motion handling, and translucent sticky headers. The app shell is constrained to `100dvh`, with independent main-pane scrolling and thin scrollbars. Desktop navigation remains visible and can collapse to a persistent local icon rail; its logo stays at the top while navigation scrolls. Small viewports use a slide-over drawer. The sidebar account area shows Supabase profile name, generated initials, email, and sign-out; sign-out clears the password and presents a brief animated thank-you screen before login. Profile names are kept in Supabase Auth metadata (`full_name`), so the API schema and database tables need no user-name migration. Dashboard file-type filters use accessible format-specific icons and preserve click-to-filter behavior.
 
 Dashboard upload summary cards now use larger Inter headings with responsive sizing and tighter tracking. File-type chips filter the document list; recent-upload rows link to document inspection and show processing-state badges. The selected format is passed through the frontend API client to the existing owner-scoped search route.
 
 ## Verification performed
 
-- `cd backend; python -m pytest tests -q`: **14 passed** (latest result recorded in `EVALUATION_REPORT.md`).
+- `cd backend; .\.venv-runtime\Scripts\python.exe -m pytest tests -q`: **15 passed**, with 3 upstream deprecation/future warnings.
+- `cd frontend; npm run lint`: **successful** using the newly configured ESLint CLI.
 - `cd frontend; npm run build`: **successful**, all five app routes generated.
-- `cd backend; ..\backend\myenv\Scripts\python.exe evaluate.py`: **successful**, 15 fixture files evaluated; exact metrics are in `EVALUATION_REPORT.md`.
+- `cd backend; .\.venv-runtime\Scripts\python.exe evaluate.py`: **successful**, 15 fixture files evaluated; this run averaged 1,754.83 ms with 5,343.54 ms P95. Exact metrics are in `EVALUATION_REPORT.md`.
+- `cd frontend; npm audit --omit=dev --audit-level=moderate`: **0 production dependency vulnerabilities**. npm reports moderate issues in development dependencies; no forced major framework upgrade was applied.
 
 ## Known limits and remaining manual checks
 

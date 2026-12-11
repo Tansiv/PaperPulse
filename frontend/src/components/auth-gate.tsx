@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { Eye, EyeOff, Hand, LockKeyhole, Mail, UserRound, Sparkles } from "lucide-react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -23,6 +23,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -83,6 +84,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    setSigningOut(true);
     setPassword("");
     setFullName("");
     setEmail("");
@@ -90,11 +92,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setShowPassword(false);
     if (client) await client.auth.signOut();
     window.sessionStorage.removeItem(API_TOKEN_KEY);
+    await new Promise((resolve) => window.setTimeout(resolve, 1500));
+    setSigningOut(false);
   }
 
   if (!ready) {
     return <main className="auth-screen"><p>Loading secure workspace…</p></main>;
   }
+
+  if (signingOut) return <ThankYouScreen />;
 
   if (!client) {
     if (process.env.NODE_ENV === "development") return <>{children}</>;
@@ -136,4 +142,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const savedName = session.user.user_metadata?.full_name;
   const fallbackName = session.user.email?.split("@")[0]?.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()) ?? "Account";
   return <AuthContext.Provider value={{ email: session.user.email ?? "Account", fullName: typeof savedName === "string" && savedName.trim() ? savedName.trim() : fallbackName, signOut }}>{children}</AuthContext.Provider>;
+}
+
+function ThankYouScreen() {
+  return <main className="auth-screen signout-screen" aria-live="polite">
+    <section className="signout-card" role="status">
+      <div className="signout-orbit" aria-hidden="true"><Sparkles className="h-4 w-4" /></div>
+      <div className="signout-mascot" aria-hidden="true"><span className="signout-mascot-face">: )</span><Hand className="signout-mascot-hand" /> </div>
+      <p className="signout-eyebrow">PaperPulse workspace</p>
+      <h1 className="signout-title"><span>Thank</span> <span>you</span></h1>
+      <p className="signout-message">Your workspace is safely signed out. See you again soon.</p>
+      <div className="signout-progress" aria-hidden="true"><span /></div>
+    </section>
+  </main>;
 }

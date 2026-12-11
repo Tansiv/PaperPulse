@@ -40,6 +40,8 @@ Access depends on the live Supabase Auth configuration and API being available. 
 - Use a persistent desktop sidebar and an accessible small-screen navigation drawer. The sidebar account area consolidates user identity and sign-out; the inspector navigation displays a review count.
 - Collapse the desktop sidebar to an icon rail or expand it to show labels. This preference persists in browser `localStorage`; the brand logo remains fixed at the top while navigation items scroll.
 - Keep the workspace frame fixed while its main pane scrolls independently, with responsive sizing, theme tokens, focus states, and consistent button feedback.
+- Use a logo-colored aurora background and translucent glass surfaces across the workspace. Dark mode is the first-visit default; the theme switch persists a user's light/dark choice. File-format filters use distinct, accessible icons with counts.
+- Show a short animated thank-you experience when signing out, then return to the login form with the password cleared. Motion honors reduced-motion preferences.
 
 ## Application Areas
 
@@ -199,13 +201,14 @@ python -m pytest tests -q
 python evaluate.py
 ```
 
-Build the frontend from `frontend/`:
+Check and build the frontend from `frontend/`:
 
 ```bash
+npm run lint
 npm run build
 ```
 
-The latest recorded synthetic evaluation reports **87.5% field accuracy (84/96)**, **75.0% exact document match (9/12)**, **12/12 valid fixture success**, **3/3 intentionally malformed fixture catches**, **908.64 ms mean processing time**, and **2,806.60 ms P95**. The benchmark uses a small generated corpus and deterministic extraction; it is a regression baseline, not a production quality or throughput guarantee. Consult [EVALUATION_REPORT.md](EVALUATION_REPORT.md) for dataset and method details.
+The latest local synthetic evaluation reports **87.5% field accuracy (84/96)**, **75.0% exact document match (9/12)**, **12/12 valid fixture success**, **3/3 intentionally malformed fixture catches**, **1,754.83 ms mean processing time**, and **5,343.54 ms P95**. The benchmark uses a small generated corpus and deterministic extraction; it is a regression baseline, not a production quality or throughput guarantee. Consult [EVALUATION_REPORT.md](EVALUATION_REPORT.md) for dataset and method details.
 
 ## Deployment
 

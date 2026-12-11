@@ -6,12 +6,16 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
   Clock,
+  File,
   FileSpreadsheet,
   FileText,
+  FileType,
   GitCompare,
   Image as ImageIcon,
+  Presentation,
   RefreshCw,
   Search,
   Sparkles,
@@ -50,10 +54,10 @@ import {
 import { usePaperPulseAuth } from "@/components/auth-gate";
 
 function usePaperPulseTheme() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   useEffect(() => {
     const saved = window.localStorage.getItem("paperpulse-theme");
-    const isDark = saved === "dark";
+    const isDark = saved !== "light";
     setDark(isDark);
     document.documentElement.dataset.theme = isDark ? "dark" : "light";
   }, []);
@@ -136,6 +140,38 @@ function FileIcon({ type }: { type: string }) {
     return <ImageIcon className="w-4 h-4 text-indigo-600 shrink-0" />;
   }
   return <FileText className="w-4 h-4 text-blue-600 shrink-0" />;
+}
+
+function FileTypeFilterIcon({ type }: { type: string }) {
+  const normalized = type.toLowerCase();
+  const extension = normalized.replace(/^.*\//, "").replace(/^\./, "");
+  let Icon = File;
+  let tone = "document";
+
+  if (extension === "pdf") {
+    Icon = FileText;
+    tone = "pdf";
+  } else if (["doc", "docx"].includes(extension) || normalized.includes("wordprocessingml") || normalized.includes("msword")) {
+    Icon = FileType;
+    tone = "word";
+  } else if (["txt", "md", "markdown"].includes(extension) || normalized === "text/plain" || normalized === "text/markdown") {
+    Icon = FileText;
+    tone = "text";
+  } else if (["csv", "xls", "xlsx"].includes(extension) || normalized === "text/csv" || normalized.includes("spreadsheetml") || normalized.includes("ms-excel")) {
+    Icon = FileSpreadsheet;
+    tone = "spreadsheet";
+  } else if (["ppt", "pptx"].includes(extension) || normalized.includes("presentationml") || normalized.includes("ms-powerpoint")) {
+    Icon = Presentation;
+    tone = "presentation";
+  } else if (extension === "epub") {
+    Icon = BookOpen;
+    tone = "ebook";
+  } else if (["jpg", "jpeg", "png", "tif", "tiff", "gif", "webp", "bmp", "image"].includes(extension) || extension.startsWith("image/")) {
+    Icon = ImageIcon;
+    tone = "image";
+  }
+
+  return <span className={`file-type-icon file-type-icon--${tone}`} aria-hidden="true"><Icon className="h-4 w-4" strokeWidth={2} /></span>;
 }
 
 function DashboardPage() {
@@ -479,8 +515,8 @@ function DashboardPage() {
             </div>
             <div className="flex min-h-9 flex-wrap gap-2">
               {Object.entries(stats?.file_types ?? {}).length ? Object.entries(stats?.file_types ?? {}).map(([type, count]) => (
-                <button key={type} type="button" aria-pressed={fileTypeFilter === type} onClick={() => setFileTypeFilter(current => current === type ? "" : type)} className={`file-type-chip${fileTypeFilter === type ? " is-selected" : ""}`} title={`Filter documents to ${type.toUpperCase()}`}>
-                  <span>{type.toUpperCase()}</span><span className="file-type-count">{count}</span>
+                <button key={type} type="button" aria-label={`Filter by ${type.toUpperCase()}, ${count} ${count === 1 ? "file" : "files"}`} aria-pressed={fileTypeFilter === type} onClick={() => setFileTypeFilter(current => current === type ? "" : type)} className={`file-type-chip${fileTypeFilter === type ? " is-selected" : ""}`} title={`Filter by ${type.toUpperCase()} (${count})`}>
+                  <FileTypeFilterIcon type={type} /><span className="file-type-count" aria-hidden="true">{count}</span>
                 </button>
               )) : <span className="text-sm text-slate-500">No uploads yet</span>}
             </div>

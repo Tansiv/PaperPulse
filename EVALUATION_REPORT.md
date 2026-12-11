@@ -1,8 +1,6 @@
-﻿# Evaluation Report â€” PaperPulse
+# Evaluation Report — PaperPulse
 
 Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and intentionally corrupted/empty files.
-
-Rerun on 2026-12-12 using the repository Python 3.14 environment. Processing timings are local sequential parser + deterministic extraction + validation; they exclude upload/network/database queue delay and live Gemini calls. OCR timings are machine- and scan-dependent.
 
 ## Summary Metrics (Valid vs. Intentionally Corrupted Files Separated)
 
@@ -11,12 +9,10 @@ Rerun on 2026-12-12 using the repository Python 3.14 environment. Processing tim
 | Total Documents Evaluated | 15 (12 valid, 3 intentionally corrupted/empty) |
 | **Valid-File Success Rate** | **100.0% (12/12)** |
 | **Corrupted/Empty Graceful Catch Rate** | **100.0% (3/3)** |
-| Observed file failure rate | 20.0% (3/15; all intentionally invalid fixtures) |
-| Unexpected failures on valid fixtures | 0.0% (0/12) |
 | Overall Field-Level Extraction Accuracy | 87.5% (84/96 fields) |
 | Document-Level Exact Match Accuracy | 75.0% (9/12 docs) |
-| Average Processing Time | 1222.96 ms |
-| P95 Processing Time | 3594.2 ms |
+| Average Processing Time | 1754.83 ms |
+| P95 Processing Time | 5343.54 ms |
 
 ## Field-Level Accuracy Breakdown
 
@@ -35,23 +31,31 @@ Rerun on 2026-12-12 using the repository Python 3.14 environment. Processing tim
 
 | Variant | Avg Latency (ms) |
 |---|---|
-| `digital` | 26.79 ms |
-| `digital_datefmt` | 15.72 ms |
-| `scanned` | 4047.53 ms |
-| `clean_img` | 3467.5 ms |
-| `blurry_jpg` | 2771.2 ms |
-| `multipage_tiff` | 3594.2 ms |
-| `multisheet` | 71.79 ms |
-| `legacy_xls` | 69.44 ms |
-| `comma_csv` | 31.2 ms |
-| `semicolon_csv` | 11.95 ms |
+| `digital` | 57.18 ms |
+| `digital_datefmt` | 23.9 ms |
+| `scanned` | 6520.72 ms |
+| `clean_img` | 4379.8 ms |
+| `blurry_jpg` | 3040.21 ms |
+| `multipage_tiff` | 5010.96 ms |
+| `multisheet` | 140.45 ms |
+| `legacy_xls` | 150.96 ms |
+| `comma_csv` | 48.6 ms |
+| `semicolon_csv` | 31.66 ms |
 
-## Current Verification Run
+## Dataset and Method
 
-- `python -m pytest tests -q` from `backend/`: **15 passed**, including a mocked Gemini review request that checks structured output and API-key header handling; 3 dependency warnings (Starlette/httpx deprecation, PyMuPDF import deprecation, and xlrd pandas engine deprecation). Latest run: 26.47 seconds.
-- `npm run build` from `frontend/`: **passed**, all five application routes generated with Next.js 15.5.29.
-- `python evaluate.py` from `backend/`: completed on 15 generated labeled fixtures with the metrics above.
+The evaluation script generates a small labeled synthetic corpus spanning digital and scanned PDFs, a date-format variant, clean and blurry images, a multi-page TIFF, multi-sheet XLSX, legacy XLS, comma and semicolon CSV, plus corrupted and empty inputs. Extraction metrics cover eight invoice header fields; line-item accuracy is not included in the reported 84/96 denominator. Processing time is measured locally for parser, deterministic extraction, and validation, and excludes network/API/database queue latency and live Gemini requests.
+
+## Verification Run
+
+Verified locally on 2026-12-12:
+
+- Backend: `backend/.venv-runtime/Scripts/python.exe -m pytest tests -q` — **15 passed**. Three upstream deprecation/future warnings were emitted (Starlette/httpx, PyMuPDF compatibility import, and pandas/xlrd).
+- Frontend lint: `npm run lint` — **passed**, with no ESLint warnings or errors.
+- Frontend production build: `npm run build` — **passed** on Next.js 15.5.29; all five application routes generated.
+- Production dependency audit: `npm audit --omit=dev --audit-level=moderate` — **0 vulnerabilities**. The complete npm dependency tree reports moderate advisories in development dependencies; no forced major-version framework upgrade was applied.
+- Synthetic benchmark: `backend/.venv-runtime/Scripts/python.exe evaluate.py` — **15 documents evaluated**; measured values are listed above.
 
 ## Interpretation and Limits
 
-The evaluation corpus is small and synthetic, not a representative company dataset. The 20% aggregate failure rate is deliberate rejection of three corrupted/empty fixtures; it is not a production outage rate. Valid fixture processing succeeded for 12/12 cases, but this does not establish production extraction accuracy. A 1,000-page PDF, sustained throughput, concurrent workload, or deployment-scale latency was not tested. The benchmark used deterministic extraction, not a live Gemini API call. The Gemini review test is mocked and does not verify the configured API key, consume provider quota, or measure live-model quality. The related [QA gap analysis](docs/QA_GAP_ANALYSIS.md) lists reliability and security work that remains.
+This small synthetic dataset is useful for regression checks, not a proxy for a company's incoming invoices or production accuracy. Its 20% overall failure rate is expected rejection of three intentionally corrupted/empty fixtures; all 12 valid fixtures succeeded and all three invalid files were caught. Benchmark timings vary by hardware and cache state; the scanned-image variants account for the largest latency. The benchmark uses deterministic extraction, not a live Gemini call. A 1,000-page workload, sustained concurrency, and hosted deployment latency were not measured. Gemini review tests use a mock and do not validate a live API key or provider quality. See [QA gap analysis](docs/QA_GAP_ANALYSIS.md) for known operational tradeoffs.

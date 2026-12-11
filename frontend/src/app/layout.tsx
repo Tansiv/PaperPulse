@@ -20,6 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(()=>{try{const t=localStorage.getItem("paperpulse-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}})()` }} />
+      </head>
       <body className={`${bodyFont.variable} ${codeFont.variable} min-h-screen antialiased`}><AuthGate>{children}</AuthGate></body>
     </html>
   );
