@@ -38,7 +38,7 @@
 
 * { box-sizing: border-box; }
 
-html { min-width: 360px; background: var(--background); }
+html { min-width: 320px; background: var(--background); }
 
 body {
   min-height: 100vh;
@@ -277,6 +277,12 @@ select option { color: #263449; background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-kpi-card { animation: none; transition: none; }
+}
+
+@media (max-width: 420px) {
+  .header-action { min-height: 30px; padding: 0.35rem 0.45rem !important; font-size: 10px !important; }
+  .theme-toggle { width: 48px; }
+  :root[data-theme="dark"] .theme-toggle-thumb { transform: translateX(18px); }
 }
 
 /* Map the existing utility-based surfaces to the selected palette. */

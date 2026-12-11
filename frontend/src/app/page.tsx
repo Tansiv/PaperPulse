@@ -377,7 +377,7 @@ function DashboardPage() {
       <div className="min-w-0 flex-1">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><span className="font-semibold text-slate-700">Dashboard</span></div></div>
 
           <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ function DashboardPage() {
         {mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["/", "Overview", LayoutDashboard],["/batch-upload", "Batch Upload", Upload],["/document-inspector", "Document Inspector", FileText],["/cross-verification", "Cross-verification", GitCompare],["/semantic-search", "Semantic Search", Search]].map(([href,label,Icon]) => <Link key={String(href)} href={String(href)} onClick={() => setMobileNavOpen(false)} className={`side-nav-link${href === "/" ? " is-active" : ""}`}><Icon className="h-4 w-4" />{String(label)}</Link>)}</div></nav>}
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
         {banner && (
           <div
             className={`flex items-center justify-between px-4 py-2.5 rounded-lg text-sm border ${
@@ -516,7 +516,7 @@ function DashboardPage() {
 
         {/* Search & Filter Toolbar */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -1041,7 +1041,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
       </aside>
       <main className="min-w-0 flex-1">
         <header className="border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div>{mobileNavOpen && <nav aria-label="Workspace navigation" className="border-t border-slate-100 px-4 py-3 lg:hidden"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{links.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>setMobileNavOpen(false)} aria-current={active===href?"page":undefined} className={`side-nav-link${active===href?" is-active":""}`}><Icon className="h-4 w-4" />{label}</Link>)}</div></nav>}</header>
-        <div className="mx-auto max-w-[1320px] p-5 sm:p-8">{children}</div>
+        <div className="mx-auto max-w-[1320px] p-3 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );
