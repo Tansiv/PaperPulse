@@ -35,6 +35,7 @@ Access depends on the live Supabase Auth configuration and API being available. 
 - Validate required fields, arithmetic, duplicates, and cross-document consistency; surface uncertain data for review.
 - Search by keyword, semantic meaning, or hybrid mode; inspect source text, make corrections, and reprocess files.
 - Compare matching invoices across PDF/PDF and PDF/spreadsheet records.
+- Generate an optional Gemini-powered invoice review brief in Document Inspector, grounded in the stored extracted fields and validation findings. It offers review points and suggested checks without changing or approving a record.
 - Authenticate workspace users with Supabase Auth; API data access is scoped to the verified user.
 - Use a persistent desktop sidebar and an accessible small-screen navigation drawer. The sidebar account area consolidates user identity and sign-out; the inspector navigation displays a review count.
 - Collapse the desktop sidebar to an icon rail or expand it to show labels. This preference persists in browser `localStorage`; the brand logo remains fixed at the top while navigation items scroll.
@@ -87,7 +88,7 @@ Production deployment uses Vercel for the Next.js frontend, Render for the FastA
 | Authentication | Supabase Auth email/password; browser session with API bearer token |
 | Database | SQLite for local development; PostgreSQL-compatible production configuration |
 | Document processing | PyMuPDF, OpenCV, RapidOCR, Pillow, pandas, openpyxl, xlrd |
-| AI extraction | Google Gemini API (optional), deterministic fallback |
+| AI features | Gemini structured extraction and grounded invoice review assistant; deterministic extraction fallback |
 | Search | Keyword search, FastEmbed embeddings, NumPy process-local ranking |
 | Hosting | Vercel, Render, Supabase |
 
@@ -146,6 +147,8 @@ On macOS/Linux, activate with `source .venv/bin/activate` and copy with `cp .env
 
 Edit `backend/.env` as needed. Local defaults use SQLite. To use Gemini, set `LLM_PROVIDER=gemini` and provide `GEMINI_API_KEY`; without a key, set `LLM_PROVIDER=none` for deterministic extraction. Start the API from `backend/`:
 
+Keep `GEMINI_API_KEY` only in the backend environment (local `backend/.env`, or Render service environment variables). Gemini API requests send the key in Google's `x-goog-api-key` request header; the frontend never receives it. The Inspector's **Generate review** action sends the selected document's extracted invoice fields and validation findings to Gemini. Configure the key to enable it; otherwise, the endpoint returns an explanatory unavailable response. Rotate a key if it has been shared or exposed.
+
 ```bash
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -174,7 +177,7 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set 
 | `CORS_ORIGINS` | Backend | JSON array of exact allowed browser origins |
 | `SUPABASE_URL` | Backend | Supabase project URL used for token validation |
 | `SUPABASE_ANON_KEY` | Backend | Supabase publishable/anon key used by the Auth API; not service-role |
-| `GEMINI_API_KEY` | Backend | Optional Google AI API key; keep private |
+| `GEMINI_API_KEY` | Backend | Google AI API key for Gemini extraction and AI review; keep private |
 | `LLM_PROVIDER` | Backend | `gemini` or `none` |
 | `GEMINI_MODEL` | Backend | Gemini model identifier |
 | `MAX_FILE_SIZE_MB` | Backend | Upload size limit |

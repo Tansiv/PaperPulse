@@ -695,3 +695,31 @@ def test_supabase_rejects_invalid_access_token(monkeypatch):
     response = client.get("/api/stats", headers={"Authorization": "Bearer expired-session"})
     assert response.status_code == 401
 
+
+def test_gemini_ai_review_returns_structured_grounded_guidance(monkeypatch):
+    import httpx
+    from app.config import settings
+    from app.services.ai_review import summarize_invoice_review
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "test-model")
+
+    def fake_post(url, headers, json, timeout):
+        assert "test-model:generateContent" in url
+        assert "?key=" not in url
+        assert headers["x-goog-api-key"] == "test-key"
+        assert timeout == 20.0
+        prompt = json["contents"][0]["parts"][0]["text"]
+        assert "INV-TEST-1" in prompt
+        assert "subtotal does not reconcile" in prompt
+        return httpx.Response(200, request=httpx.Request("POST", url), json={"candidates": [{"content": {"parts": [{"text": '{"summary":"One math issue needs review.","review_points":["Subtotal does not reconcile."],"suggested_actions":["Check the source totals."]}'}]}}]})
+
+    monkeypatch.setattr("app.services.ai_review.httpx.post", fake_post)
+    result = summarize_invoice_review(
+        {"invoice_number": "INV-TEST-1", "total": 42.0},
+        [{"code": "subtotal_mismatch", "severity": "warning", "field": "subtotal", "message": "subtotal does not reconcile"}],
+    )
+    assert result.summary == "One math issue needs review."
+    assert result.review_points == ["Subtotal does not reconcile."]
+    assert result.suggested_actions == ["Check the source totals."]
+

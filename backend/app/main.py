@@ -28,6 +28,7 @@ from .schemas import (
     CrossVerifyResponse,
     DocumentDetailSchema,
     DocumentSummarySchema,
+    AIReviewSchema,
     ExtractedInvoiceSchema,
     ManualCorrectionRequest,
     ProcessingHistorySchema,
@@ -36,6 +37,7 @@ from .schemas import (
     ValidationIssueSchema,
 )
 from .services.document_processor import SUPPORTED_EXTENSIONS
+from .services.ai_review import summarize_invoice_review
 from .services.pipeline import enqueue_document_job, recover_pending_jobs
 from .services.search import search_documents, upsert_document_embedding
 from .services.validator import cross_verify_documents, validate_invoice
@@ -453,6 +455,38 @@ def get_document(doc_id: str, db: Session = Depends(get_db), owner_id: str = Dep
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return _to_detail(doc)
+
+
+@app.post("/api/documents/{doc_id}/ai-review", response_model=AIReviewSchema)
+def create_ai_review(doc_id: str, db: Session = Depends(get_db), owner_id: str = Depends(get_current_user)):
+    doc = db.query(Document).filter(Document.id == doc_id, Document.owner_id == owner_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if doc.status != "completed":
+        raise HTTPException(status_code=409, detail="Wait until document processing is complete")
+    if settings.LLM_PROVIDER.lower() != "gemini" or not settings.GEMINI_API_KEY:
+        raise HTTPException(status_code=503, detail="AI review is unavailable; configure Gemini on the backend")
+
+    structured = doc.structured_data or {}
+    invoice = {
+        "invoice_number": doc.invoice_number,
+        "invoice_date": doc.invoice_date,
+        "supplier_name": doc.supplier_name,
+        "customer_name": doc.customer_name,
+        "subtotal": doc.subtotal,
+        "tax": doc.tax,
+        "total": doc.total,
+        "currency": doc.currency,
+        "line_items": structured.get("line_items", []),
+    }
+    issues = [
+        {"code": item.code, "severity": item.severity, "field": item.field, "message": item.message}
+        for item in doc.validation_errors
+    ]
+    try:
+        return summarize_invoice_review(invoice, issues).model_dump()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @app.get("/api/documents/{doc_id}/status")

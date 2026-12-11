@@ -117,6 +117,13 @@ export interface CrossVerifyResponse {
   discrepancies: CrossVerifyDiscrepancy[];
 }
 
+export interface AIReviewResponse {
+  summary: string;
+  review_points: string[];
+  suggested_actions: string[];
+  disclaimer: string;
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text();
@@ -184,6 +191,14 @@ export async function listDocuments(limit = 100): Promise<DocumentSummary[]> {
 export async function fetchDocumentDetail(id: string): Promise<DocumentDetail> {
   const res = await fetch(`${API_BASE}/api/documents/${id}`, { cache: "no-store", headers: authHeaders() });
   return handleJson<DocumentDetail>(res);
+}
+
+export async function fetchAIReview(id: string): Promise<AIReviewResponse> {
+  const res = await fetch(`${API_BASE}/api/documents/${id}/ai-review`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  return handleJson<AIReviewResponse>(res);
 }
 
 export async function saveCorrections(

@@ -34,7 +34,11 @@ flowchart LR
     VAL --> EMB["Semantic Vector Index (384-d Embeddings)"]
     EMB -->|Persist vector blob| DB
     EMB -->|Rank candidates| IDX["Process-local NumPy vector index"]
+    U -->|Extracted fields + validation findings| REVIEW[Optional Gemini review endpoint]
+    REVIEW -->|Structured advisory only| U
 ```
+
+The optional review endpoint is `POST /api/documents/{doc_id}/ai-review`. It authenticates the request, checks document ownership, and accepts completed documents only. It sends a compact JSON payload of extracted invoice fields and validation issues to Gemini. The response is schema-validated and returned to the inspector without changing or persisting the document. The API key remains backend-only and is sent to Google using the `x-goog-api-key` header. Enable the feature with `LLM_PROVIDER=gemini` and `GEMINI_API_KEY`; if Gemini is not configured, the endpoint returns a configuration error.
 
 ### Key Design Decisions
 1. **Batched PDF Processing (`PDF_PAGE_BATCH_SIZE = 25`)**: PDF pages are rasterized in batches with automatic per-page digital-vs-OCR routing (`PDF_TEXT_THRESHOLD = 30` chars). Extracted page text and OCR results are retained for persistence, so total memory use still grows with document size.

@@ -1,4 +1,4 @@
-# Evaluation Report — PaperPulse
+﻿# Evaluation Report â€” PaperPulse
 
 Measured on the expanded multi-format labeled dataset (`backend/evaluate.py`), including scanned PDFs, blurry JPEG, multi-page TIFF, legacy `.xls`, semicolon CSV, varied date formats, and intentionally corrupted/empty files.
 
@@ -48,10 +48,10 @@ Rerun on 2026-12-12 using the repository Python 3.14 environment. Processing tim
 
 ## Current Verification Run
 
-- `python -m pytest tests -q` from `backend/`: **14 passed**, 3 dependency warnings (Starlette/httpx deprecation, PyMuPDF import deprecation, and xlrd pandas engine deprecation); completed in 48.99 seconds.
+- `python -m pytest tests -q` from `backend/`: **15 passed**, including a mocked Gemini review request that checks structured output and API-key header handling; 3 dependency warnings (Starlette/httpx deprecation, PyMuPDF import deprecation, and xlrd pandas engine deprecation). Latest run: 31.42 seconds.
 - `npm run build` from `frontend/`: **passed**, all five application routes generated with Next.js 15.5.29.
 - `python evaluate.py` from `backend/`: completed on 15 generated labeled fixtures with the metrics above.
 
 ## Interpretation and Limits
 
-The evaluation corpus is small and synthetic, not a representative company dataset. The 20% aggregate failure rate is deliberate rejection of three corrupted/empty fixtures; it is not a production outage rate. Valid fixture processing succeeded for 12/12 cases, but this does not establish production extraction accuracy. A 1,000-page PDF, sustained throughput, concurrent workload, or deployment-scale latency was not tested. The run used deterministic extraction, not a live Gemini API call. The related [QA gap analysis](docs/QA_GAP_ANALYSIS.md) lists reliability and security work that remains.
+The evaluation corpus is small and synthetic, not a representative company dataset. The 20% aggregate failure rate is deliberate rejection of three corrupted/empty fixtures; it is not a production outage rate. Valid fixture processing succeeded for 12/12 cases, but this does not establish production extraction accuracy. A 1,000-page PDF, sustained throughput, concurrent workload, or deployment-scale latency was not tested. The benchmark used deterministic extraction, not a live Gemini API call. The Gemini review test is mocked and does not verify the configured API key, consume provider quota, or measure live-model quality. The related [QA gap analysis](docs/QA_GAP_ANALYSIS.md) lists reliability and security work that remains.

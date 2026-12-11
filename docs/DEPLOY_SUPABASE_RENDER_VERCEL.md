@@ -73,7 +73,7 @@ flowchart LR
    | `ENVIRONMENT` | `production` |
    | `DATABASE_URL` | Supabase URI from Step 1, with `postgresql+psycopg://` and `sslmode=require` |
    | `CORS_ORIGINS` | `[]` for initial boot; update after Vercel deploy to `["https://paper-pulse-two.vercel.app"]` |
-   | `LLM_PROVIDER` | `none` for deterministic extraction without external AI credentials |
+   | `LLM_PROVIDER` | `none` for deterministic extraction, or `gemini` to enable Gemini extraction and AI review |
    | `MAX_FILE_SIZE_MB` | `20` for a small demo; current default is 100 MB but host/proxy limits may be lower |
    | `MAX_WORKERS` | `1` to reduce free-instance resource pressure |
    | `PDF_PAGE_BATCH_SIZE` | `5` to reduce memory pressure |
@@ -81,7 +81,9 @@ flowchart LR
    | `SUPABASE_URL` | Supabase project URL (same project used for the database) |
    | `SUPABASE_ANON_KEY` | Supabase publishable/anon key; never use `service_role` |
    | `API_KEY` | Leave empty for this frontend; frontend code does not add `X-API-Key` |
-   | `GEMINI_API_KEY` | Leave empty when `LLM_PROVIDER=none` |
+   | `GEMINI_API_KEY` | Private Google Gemini API key; required only when `LLM_PROVIDER=gemini` |
+
+   Keep `GEMINI_API_KEY` in Render's backend environment only; never add it to Vercel or a `NEXT_PUBLIC_*` variable. The backend sends it to Gemini using the `x-goog-api-key` header. After changing either Gemini setting, save and wait for Render to restart before using **Generate review** in Document Inspector. This review sends extracted invoice fields and validation findings to Gemini and returns advisory notes; it does not update the stored invoice.
 
    Remove the old `USER_TOKENS` environment variable after Supabase Auth has been verified, so the application no longer relies on shared credentials.
 5. Click **Create Web Service**. Wait for the image build and deploy.

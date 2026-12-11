@@ -80,6 +80,13 @@ class DocumentDetailSchema(DocumentSummarySchema):
     processing_history: list[ProcessingHistorySchema] = Field(default_factory=list)
 
 
+class AIReviewSchema(BaseModel):
+    summary: str = Field(min_length=1, max_length=600)
+    review_points: list[str] = Field(default_factory=list, max_length=6)
+    suggested_actions: list[str] = Field(default_factory=list, max_length=5)
+    disclaimer: str = "AI guidance only. Verify all amounts against the source document."
+
+
 class UploadResponseSchema(BaseModel):
     batch_id: str
     documents: list[DocumentSummarySchema]
