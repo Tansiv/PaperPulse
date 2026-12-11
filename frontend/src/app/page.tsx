@@ -419,7 +419,7 @@ function DashboardPage() {
             <Search className="h-4 w-4" /><span className="sidebar-label">Semantic Search</span>
           </Link>
         </nav>
-        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
+        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /><Attribution /></div>
       </aside>
       <div className="workspace-main-scroll min-w-0 flex-1">
       {/* Header */}
@@ -1100,7 +1100,7 @@ function WorkspaceShell({ children, active }: { children: React.ReactNode; activ
         <nav className="sidebar-navigation space-y-1 text-sm">
           {links.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={active === href ? "page" : undefined} title={sidebar.collapsed ? label : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" /><span className="sidebar-label">{label}</span></Link>)}
         </nav>
-        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /></div>
+        <div className="sidebar-account-wrap mt-auto border-t border-slate-100 pt-3"><AccountCard /><Attribution /></div>
       </aside>
       <main className="workspace-main-scroll min-w-0 flex-1">
         <header className="workspace-topbar border-b border-slate-200 bg-white"><div className="flex h-[60px] items-center justify-between px-4 sm:px-8"><div className="flex items-center gap-2"><ThemeToggle dark={theme.dark} onToggle={theme.toggle} /><button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><Menu className="h-4 w-4" /></button><button type="button" className="sidebar-collapse-toggle hidden lg:grid" onClick={sidebar.toggle} aria-label={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebar.collapsed} title={sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebar.collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button><div className="hidden text-xs text-slate-400 sm:block">Workspace <span className="px-2">›</span><b className="text-slate-700">{links.find(([href]) => href === active)?.[1]}</b></div></div><div className="text-xs text-slate-400"><span className="hidden sm:inline">PaperPulse workspace</span><span className="sm:hidden">Workspace</span></div></div></header>
@@ -1126,7 +1126,7 @@ function MobileNavDrawer({ open, onClose, active, reviewCount = 0 }: { open: boo
     <nav className="mobile-nav-drawer" aria-label="Workspace navigation" role="dialog" aria-modal="true">
       <div className="mobile-drawer-heading"><span className="mobile-drawer-brand">PAPERPULSE <small>WORKSPACE</small></span><button type="button" className="mobile-drawer-close" onClick={onClose} aria-label="Close navigation"><X className="h-5 w-5" /></button></div>
       <div className="space-y-1">{links.map(([href, label, Icon]) => <Link key={href} href={href} onClick={onClose} aria-current={active === href ? "page" : undefined} className={`side-nav-link${active === href ? " is-active" : ""}`}><Icon className="h-4 w-4" /><span className="flex-1">{label}</span>{href === "/document-inspector" && reviewCount > 0 && <span className="sidebar-review-badge">{reviewCount}</span>}</Link>)}</div>
-      <div className="mt-auto border-t border-slate-100 pt-4"><AccountCard /></div>
+      <div className="mt-auto border-t border-slate-100 pt-4"><AccountCard /><Attribution /></div>
     </nav>
   </div>;
 }
@@ -1141,6 +1141,10 @@ function AccountCard() {
     <span className="sidebar-account-copy"><span className="sidebar-account-name" title={name}>{name}</span><span className="sidebar-account-email" title={email}>{email}</span></span>
     <button type="button" className="sidebar-signout" onClick={() => void auth?.signOut()} aria-label="Sign out of PaperPulse" title="Sign out"><LogOut className="h-4 w-4" /></button>
   </div>;
+}
+
+function Attribution() {
+  return <p className="sidebar-attribution">Developed by Tansiv Jubayer.</p>;
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {

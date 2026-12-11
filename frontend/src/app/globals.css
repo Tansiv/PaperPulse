@@ -112,6 +112,7 @@
 .sidebar-brand { position: relative; z-index: 2; min-height: 44px; flex: 0 0 auto; padding-top: 2px; padding-bottom: 2px; background: var(--surface); }
 .sidebar-navigation { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .sidebar-account-wrap { flex: 0 0 auto; background: var(--surface); }
+.sidebar-attribution { margin: 12px 4px 0; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: .015em; line-height: 1.4; text-align: center; }
 .sidebar-collapsed .sidebar-brand { width: 100%; justify-content: center; padding-right: 0; padding-left: 0; }
 .sidebar-collapsed .workspace-sidebar > a.sidebar-brand { width: 100%; justify-content: center; padding-right: 0; padding-left: 0; }
 .sidebar-collapsed .sidebar-brand .sidebar-collapse-toggle { position: absolute; top: 47px; left: 50%; z-index: 3; transform: translateX(-50%); }
@@ -975,26 +976,23 @@ button:not(:disabled):focus-visible {
   animation: signout-orbit 4s ease-in-out infinite;
 }
 
-.signout-mascot {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-  padding: 10px 14px;
+.signout-app-icon {
+  display: grid;
+  width: 116px;
+  height: 116px;
+  place-items: center;
+  margin: 0 auto 22px;
   border: 1px solid color-mix(in srgb, var(--aurora-cyan) 30%, var(--glass-border));
-  border-radius: 999px;
+  border-radius: 30px;
   background: color-mix(in srgb, var(--aurora-cyan) 10%, var(--glass-bg-subtle));
-  color: var(--foreground);
-  font-size: 16px;
-  font-weight: 800;
+  box-shadow: 0 12px 35px rgb(34 211 238 / 14%), inset 0 1px 0 rgb(255 255 255 / 18%);
+  animation: app-icon-arrive 700ms cubic-bezier(.2,.8,.2,1) both, app-icon-float 2.4s ease-in-out 700ms infinite;
 }
-
-.signout-mascot-hand {
-  width: 22px;
-  height: 22px;
-  color: var(--aurora-gold);
-  transform-origin: 70% 75%;
-  animation: signout-wave 1.1s ease-in-out infinite;
+.signout-app-icon img {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 12px rgb(0 0 0 / 24%));
 }
 
 .signout-eyebrow {
@@ -1028,10 +1026,12 @@ button:not(:disabled):focus-visible {
 @keyframes signout-orbit { 50% { transform: rotate(18deg) translateY(-3px); } }
 @keyframes signout-word { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes signout-progress { from { transform: translateX(-110%); } to { transform: translateX(270%); } }
+@keyframes app-icon-arrive { from { opacity: 0; transform: translateY(14px) scale(.78) rotate(-8deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(0); } }
+@keyframes app-icon-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .signout-card, .signout-card:hover { animation: none; transform: none; transition: none; }
-  .signout-mascot-hand, .signout-orbit, .signout-title span, .signout-progress span { animation: none; }
+  .signout-app-icon, .signout-orbit, .signout-title span, .signout-progress span { animation: none; }
 }
 
 .auth-copyright { margin: 22px 0 0; color: var(--muted); font-size: 11px; text-align: center; opacity: .78; }

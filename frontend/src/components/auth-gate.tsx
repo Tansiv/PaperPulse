@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from "react";
-import { Eye, EyeOff, Hand, LockKeyhole, Mail, UserRound, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound, Sparkles } from "lucide-react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -171,7 +172,7 @@ function ThankYouScreen({ message }: { message: string }) {
   return <main className="auth-screen signout-screen" aria-live="polite">
     <section className="signout-card" role="status">
       <div className="signout-orbit" aria-hidden="true"><Sparkles className="h-4 w-4" /></div>
-      <div className="signout-mascot" aria-hidden="true"><span className="signout-mascot-face">: )</span><Hand className="signout-mascot-hand" /> </div>
+      <div className="signout-app-icon" aria-hidden="true"><Image src="/paperpulse-icon.png" alt="" width={88} height={88} priority /></div>
       <p className="signout-eyebrow">PaperPulse workspace</p>
       <h1 className="signout-title"><span>Thank</span> <span>you</span></h1>
       <p className="signout-message">{message}</p>
