@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 112" role="img" aria-label="PaperPulse document processing pipeline">
+  <defs>
+    <linearGradient id="flow" x1="0" x2="1">
+      <stop stop-color="#38bdf8" />
+      <stop offset="1" stop-color="#6366f1" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#flow)" stroke-width="2">
+    <path d="M168 56h75m82 0h75m82 0h75m82 0h75" />
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif" text-anchor="middle">
+    <g><rect x="12" y="22" width="156" height="68" rx="16" fill="#eff6ff" stroke="#bae6fd"/><text x="90" y="52" fill="#0369a1" font-size="14" font-weight="700">Upload</text><text x="90" y="72" fill="#64748b" font-size="11">PDF · image · sheet</text></g>
+    <g><rect x="167" y="22" width="156" height="68" rx="16" fill="#f0f9ff" stroke="#bae6fd"/><text x="245" y="52" fill="#0369a1" font-size="14" font-weight="700">Extract</text><text x="245" y="72" fill="#64748b" font-size="11">OCR · structured fields</text></g>
+    <g><rect x="322" y="22" width="156" height="68" rx="16" fill="#eef2ff" stroke="#c7d2fe"/><text x="400" y="52" fill="#4338ca" font-size="14" font-weight="700">Validate</text><text x="400" y="72" fill="#64748b" font-size="11">math · source checks</text></g>
+    <g><rect x="477" y="22" width="156" height="68" rx="16" fill="#f5f3ff" stroke="#ddd6fe"/><text x="555" y="52" fill="#4338ca" font-size="14" font-weight="700">Review</text><text x="555" y="72" fill="#64748b" font-size="11">inspect · correct</text></g>
+    <g><rect x="632" y="22" width="116" height="68" rx="16" fill="#eff6ff" stroke="#c7d2fe"/><text x="690" y="52" fill="#3730a3" font-size="14" font-weight="700">Search</text><text x="690" y="72" fill="#64748b" font-size="11">find · compare</text></g>
+  </g>
+</svg>
