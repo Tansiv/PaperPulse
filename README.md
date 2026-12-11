@@ -22,7 +22,7 @@ Open the [PaperPulse live application](https://paper-pulse-two.vercel.app/). The
 1. Enter your full/display name and email. Choose **Create an account** to register with a password, or **Sign in** if you already have an account.
 2. If email confirmation is enabled for the Supabase project, confirm the message sent to your inbox, then sign in.
 3. Use the workspace to upload a small, non-sensitive invoice or sample file. Try the dashboard, document inspector, search, and cross-verification.
-4. The sidebar profile displays your saved name, generated initials, and email. Use **Sign out** there to end the session; the login form clears the password field.
+4. The responsive sign-in form includes a show/hide password control and clear submission feedback. The sidebar profile displays your saved name, generated initials, and email. Use **Sign out** there to end the session; the login form clears password state before it is shown again.
 
 Access depends on the live Supabase Auth configuration and API being available. If registration is disabled or confirmation cannot be completed, the project owner must enable/configure email sign-up or provision access through the Supabase project. The API can take time to wake on a free Render instance. Check [API health](https://paperpulse-api.onrender.com/api/health) if the workspace cannot load. Do not enter sensitive production documents into a public demonstration.
 

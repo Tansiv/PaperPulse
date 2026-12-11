@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from "react";
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -19,6 +20,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -83,6 +85,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   async function signOut() {
     setPassword("");
     setFullName("");
+    setEmail("");
+    setMessage("");
+    setShowPassword(false);
     if (client) await client.auth.signOut();
     window.sessionStorage.removeItem(API_TOKEN_KEY);
   }
@@ -107,18 +112,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return (
       <main className="auth-screen">
         <section className="auth-card">
-          <div className="auth-brand">PAPERPULSE <span>SECURE WORKSPACE</span></div>
+          <div className="auth-brand-row"><div className="auth-brand-mark" aria-hidden="true">P</div><div className="auth-brand">PAPERPULSE <span>SECURE WORKSPACE</span></div><span className="auth-secure-tag">PRIVATE WORKSPACE</span></div>
           <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
-          <p>Sign in to access your private document workspace.</p>
+          <p>{mode === "signin" ? "Sign in to continue to your document workspace." : "Create an account to organize and review documents securely."}</p>
           <form className="auth-form" onSubmit={submit}>
             <label htmlFor="auth-full-name">Full name</label>
-            <input id="auth-full-name" type="text" autoComplete="name" minLength={2} maxLength={100} required value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            <label htmlFor="auth-email">Email</label>
-            <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div className="auth-input-wrap"><UserRound aria-hidden="true" /><input id="auth-full-name" type="text" autoComplete="name" minLength={2} maxLength={100} required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" /></div>
+            <label htmlFor="auth-email">Email address</label>
+            <div className="auth-input-wrap"><Mail aria-hidden="true" /><input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
             <label htmlFor="auth-password">Password</label>
-            <input id="auth-password" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
-            {message && <p className="auth-message" role="status">{message}</p>}
-            <button type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+            <div className="auth-input-wrap"><LockKeyhole aria-hidden="true" /><input id="auth-password" type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" /><button className="auth-password-toggle" type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
+            {message && <p className="auth-message" role="alert">{message}</p>}
+            <button className="auth-submit" type="submit" disabled={busy}>{busy ? <><span className="auth-spinner" aria-hidden="true" />{mode === "signin" ? "Signing in…" : "Creating account…"}</> : mode === "signin" ? "Sign in to PaperPulse" : "Create account"}</button>
           </form>
           <button className="auth-mode" type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); }}>
             {mode === "signin" ? "New to PaperPulse? Create an account" : "Already have an account? Sign in"}
