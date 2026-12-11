@@ -48,7 +48,7 @@ Rerun on 2026-12-12 using the repository Python 3.14 environment. Processing tim
 
 ## Current Verification Run
 
-- `python -m pytest tests -q` from `backend/`: **15 passed**, including a mocked Gemini review request that checks structured output and API-key header handling; 3 dependency warnings (Starlette/httpx deprecation, PyMuPDF import deprecation, and xlrd pandas engine deprecation). Latest run: 31.42 seconds.
+- `python -m pytest tests -q` from `backend/`: **15 passed**, including a mocked Gemini review request that checks structured output and API-key header handling; 3 dependency warnings (Starlette/httpx deprecation, PyMuPDF import deprecation, and xlrd pandas engine deprecation). Latest run: 27.81 seconds.
 - `npm run build` from `frontend/`: **passed**, all five application routes generated with Next.js 15.5.29.
 - `python evaluate.py` from `backend/`: completed on 15 generated labeled fixtures with the metrics above.
 

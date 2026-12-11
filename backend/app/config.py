@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # AI Extraction
     LLM_PROVIDER: str = "gemini"  # gemini | none
     GEMINI_API_KEY: str | None = None
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # Validation
     AMOUNT_TOLERANCE: float = 0.02
