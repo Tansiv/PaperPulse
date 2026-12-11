@@ -29,7 +29,7 @@ PaperPulse turns business documents into reviewable, searchable financial data. 
 The navigation collapses behind a mobile-friendly menu toggle on narrow screens and remains persistent in the desktop sidebar.
 Sidebar navigation uses a slim active rail, clear icon states, and restrained hover motion; the same active and hover feedback carries into the compact mobile navigation.
 The dashboard search/filter toolbar and document table use palette-matched translucent surfaces, soft elevation, and restrained hover/entrance transitions. Table rows expose a subtle active rail, and reduced-motion preferences are respected.
-Dashboard summary cards use the shared Inter type system with larger, high-contrast section titles. File-type chips filter the document list, and recent uploads link directly to document review with clear processing-state badges. Both interactions support narrow screens and light/dark themes.
+Dashboard summary cards use a compact responsive Inter hierarchy, uppercase micro-labels, and lightweight elevation. File-type chips filter the document list, and recent uploads link directly to document review with compact uppercase processing-state pills. Long filenames truncate cleanly; both cards support narrow screens and light/dark themes.
 
 ### Visual theme
 

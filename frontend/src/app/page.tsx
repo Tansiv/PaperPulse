@@ -462,7 +462,7 @@ function DashboardPage() {
         </div>
 
         <section className="dashboard-summary-grid grid gap-4 md:grid-cols-2" aria-label="Upload summary">
-          <article className="dashboard-summary-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <article className="dashboard-summary-card rounded-xl border border-slate-200 bg-white p-4 sm:p-[1.125rem]">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div><p className="dashboard-section-eyebrow">Library overview</p><h2 className="dashboard-summary-title mt-1">Uploads by file type</h2></div>
               <span className="dashboard-summary-icon"><Files className="h-4 w-4" aria-hidden="true" /></span>
@@ -476,7 +476,7 @@ function DashboardPage() {
             </div>
             <p className="mt-3 text-xs text-slate-500">{fileTypeFilter ? <>Showing <strong>{fileTypeFilter.toUpperCase()}</strong> documents. <button className="font-semibold text-sky-700 hover:underline" onClick={() => setFileTypeFilter("")}>Clear filter</button></> : "Select a format to filter the document list."}</p>
           </article>
-          <article className="dashboard-summary-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <article className="dashboard-summary-card rounded-xl border border-slate-200 bg-white p-4 sm:p-[1.125rem]">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div><p className="dashboard-section-eyebrow">Latest activity</p><h2 className="dashboard-summary-title mt-1">Recent uploads</h2></div>
               <span className="dashboard-summary-icon"><Clock className="h-4 w-4" aria-hidden="true" /></span>
