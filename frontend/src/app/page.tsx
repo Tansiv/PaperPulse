@@ -144,6 +144,7 @@ function DashboardPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [apiToken, setApiToken] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Manual correction form state
@@ -416,8 +417,17 @@ function DashboardPage() {
                 : "bg-rose-50 text-rose-800 border-rose-200"
             }`}
           >
-            <span>{banner.text}</span>
-            <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70">
+            <div className="min-w-0 flex-1">
+              <span>{banner.text}</span>
+              {banner.type === "err" && /Bearer authentication required|Invalid bearer token/i.test(banner.text) && (
+                <form className="mt-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); const token = apiToken.trim(); if (!token) return; window.sessionStorage.setItem("docintel_access_token", token); setBanner(null); void loadData(); }}>
+                  <label className="sr-only" htmlFor="api-bearer-token">API bearer token</label>
+                  <input id="api-bearer-token" type="password" autoComplete="off" value={apiToken} onChange={(event) => setApiToken(event.target.value)} placeholder="Paste the token key from Render USER_TOKENS" className="min-w-0 flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm" />
+                  <button type="submit" className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white">Connect</button>
+                </form>
+              )}
+            </div>
+            <button onClick={() => setBanner(null)} aria-label="Dismiss message" className="p-1 hover:opacity-70">
               <X className="w-4 h-4" />
             </button>
           </div>
