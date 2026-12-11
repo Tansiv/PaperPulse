@@ -35,7 +35,13 @@ from app.services.validator import validate_invoice  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def reset_db():
+def reset_db(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "test")
+    monkeypatch.setattr(settings, "USER_TOKENS", "{}")
+    monkeypatch.setattr(settings, "SUPABASE_URL", None)
+    monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", None)
     vector_index.clear()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -635,4 +641,57 @@ def test_user_scoped_stats_and_document_access(monkeypatch):
     assert client.get(f"/api/documents/{alice_doc_id}", headers=bob_headers).status_code == 404
     assert client.delete(f"/api/documents/{alice_doc_id}", headers=bob_headers).status_code == 404
     assert client.delete(f"/api/documents/{alice_doc_id}", headers=alice_headers).status_code == 204
+
+
+def test_supabase_access_token_resolves_verified_user(monkeypatch):
+    from app.config import settings
+    from app import main
+    from app.models import Document
+
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://project.supabase.co")
+    monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", "public-anon-key")
+    monkeypatch.setattr(settings, "USER_TOKENS", "{}")
+
+    class Response:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"id": "e5a2f1bd-2f8c-4d31-b8cc-41c2e2e4d6a1"}
+
+    def fake_get(url, headers, timeout):
+        assert url == "https://project.supabase.co/auth/v1/user"
+        assert headers["apikey"] == "public-anon-key"
+        assert headers["Authorization"] == "Bearer valid-user-session"
+        assert timeout == 8.0
+        return Response()
+
+    monkeypatch.setattr(main.httpx, "get", fake_get)
+    owner = "supabase:e5a2f1bd-2f8c-4d31-b8cc-41c2e2e4d6a1"
+    db = SessionLocal()
+    db.add(Document(owner_id=owner, filename="owned.csv", file_path="unused", file_type="csv", file_size=1, sha256="supabase-owned", status="completed", validation_status="valid"))
+    db.add(Document(owner_id="legacy-demo-user", filename="legacy.csv", file_path="unused", file_type="csv", file_size=1, sha256="legacy-owned", status="completed", validation_status="valid"))
+    db.commit()
+    db.close()
+
+    client = TestClient(app)
+    response = client.get("/api/stats", headers={"Authorization": "Bearer valid-user-session"})
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+
+
+def test_supabase_rejects_invalid_access_token(monkeypatch):
+    from app.config import settings
+    from app import main
+
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://project.supabase.co")
+    monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", "public-anon-key")
+
+    class Response:
+        status_code = 401
+
+    monkeypatch.setattr(main.httpx, "get", lambda *args, **kwargs: Response())
+    client = TestClient(app)
+    response = client.get("/api/stats", headers={"Authorization": "Bearer expired-session"})
+    assert response.status_code == 401
 

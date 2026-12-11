@@ -1,98 +1,115 @@
 <div align="center">
-  <img src="assets/PaperPulse_app_Icon.png" alt="PaperPulse logo" width="144" />
+  <img src="assets/PaperPulse_app_Icon.png" width="132" alt="PaperPulse logo" />
 
   # PaperPulse
 
-  **AI-assisted document processing, financial validation, and review.**
+  **From business documents to reviewable financial data.**
 
   ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
   ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi)
   ![PostgreSQL](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql)
-  ![Tests](https://img.shields.io/badge/Backend_tests-12%20passing-brightgreen)
+  ![Tests](https://img.shields.io/badge/Backend%20tests-14%20passing-brightgreen)
 
-  <img src="https://readme-typing-svg.demolab.com?font=Inter&size=18&pause=1800&color=0284C7&center=true&vCenter=true&width=620&lines=Upload+invoices+and+receipts;Extract+and+validate+financial+data;Review+every+result+with+source+text" alt="Upload, extract, validate, review" />
+  <img src="https://readme-typing-svg.demolab.com?font=Inter&size=18&pause=1800&color=0284C7&center=true&vCenter=true&width=640&lines=Upload+invoices%2C+receipts+and+spreadsheets;Extract+and+check+financial+fields;Review+results+with+source+text" alt="Upload, extract, validate, review" />
 </div>
 
-PaperPulse helps teams process invoices, receipts, and supporting documents. It extracts searchable invoice fields from digital PDFs, scans, images, spreadsheets, and text documents, checks financial consistency, and keeps uncertain results available for human review.
+PaperPulse is an AI-assisted document intelligence app for invoices, receipts, and supporting business files. It parses digital and scanned documents, extracts structured invoice fields, checks arithmetic and duplicate records, and gives reviewers a workspace to search, inspect, and correct results.
 
-> AI extraction is assistive. Extracted values should be reviewed before being treated as approved financial data.
+> **Live demo:** [Open PaperPulse](https://paper-pulse-two.vercel.app/) · [Check API health](https://paperpulse-api.onrender.com/api/health)
+>
+> This repository now includes Supabase Auth email/password sign-in. The live deployment will use it after the updated frontend is deployed and the Supabase Auth environment variables below are set in Vercel and Render. Free Render services may sleep when idle.
 
-## At a glance
+## What it does
 
-- Multi-file upload for PDF, JPG/JPEG, PNG, TIFF, XLSX, XLS, CSV, DOCX, and TXT.
-- Digital PDF text extraction, OCR for scans and images, and multi-sheet spreadsheet parsing.
-- Structured invoice data: invoice number/date, supplier/customer, subtotal, tax, total, currency, and line items.
-- Arithmetic checks, duplicate detection, cross-document comparison, reviewer corrections, and reprocessing.
-- Keyword, semantic, and hybrid search with owner-scoped API queries.
-- Light and dark themes with responsive dashboard, batch upload, inspector, search, and cross-verification views.
+- Accepts batches of PDF, JPG/JPEG, PNG, TIFF, XLSX, XLS, CSV, DOCX, and TXT files.
+- Extracts embedded PDF text; uses OpenCV preprocessing and RapidOCR for scanned pages and images.
+- Parses multiple spreadsheet sheets and CSV delimiter/encoding variants.
+- Extracts invoice number/date, supplier/customer, subtotal, tax, total, currency, and line items.
+- Uses **Google Gemini only** when configured; schema and source-grounding checks run on provider output. If Gemini is unavailable or disabled, deterministic local extraction is used.
+- Flags missing/ambiguous fields and financial inconsistencies for human review.
+- Provides keyword, semantic, and hybrid search, document correction/reprocessing, and cross-document checks.
 
-## Workflow and architecture
+## Product areas
+
+| Area | Use |
+|---|---|
+| Dashboard | Metrics, upload, search, status filters, and document actions |
+| Batch Upload | Submit multiple supported files |
+| Document Inspector | Review extracted fields, source text, validation, and history |
+| Cross-verification | Compare completed records sharing an invoice number |
+| Semantic Search | Find records by keyword or meaning |
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  U[Next.js workspace] -->|Multipart upload and REST| A[FastAPI API]
-  A -->|Stream file and save metadata| DB[(SQLite or PostgreSQL)]
-  A -->|Submit job| Q[Bounded in-process worker pool]
-  Q --> P{Document parser}
-  P -->|Digital PDF| PDF[PyMuPDF text extraction]
-  P -->|Scans and images| OCR[OpenCV preprocessing and RapidOCR]
-  P -->|XLSX XLS CSV| SHEET[Pandas and format parsers]
-  P -->|DOCX TXT| TEXT[Text parser]
-  PDF --> E[Schema-checked extractor]
+  UI[Next.js on Vercel] -->|REST and multipart| API[FastAPI on Render]
+  API -->|Metadata and extracted records| DB[(SQLite or PostgreSQL / Supabase)]
+  API --> W[Bounded in-process worker pool]
+  W --> P{Parser}
+  P --> PDF[PyMuPDF]
+  P --> OCR[OpenCV + RapidOCR]
+  P --> XLS[Pandas / OpenPyXL / XLRD]
+  P --> DOC[DOCX / TXT]
+  PDF --> E[Gemini or deterministic extraction]
   OCR --> E
-  SHEET --> E
-  TEXT --> E
-  E -->|Optional provider| LLM[Gemini or OpenAI]
+  XLS --> E
+  DOC --> E
   E --> V[Grounding and financial validation]
-  LLM --> V
   V --> DB
-  V --> S[Keyword and semantic search]
-  S --> DB
-  DB --> U
+  V --> IDX[Keyword + process-local semantic index]
+  UI -->|Supabase access token| API
 ```
 
-The local implementation uses a bounded thread pool and an in-process vector index. Redis and pgvector appear in Docker Compose but are not wired into job processing or search. The current worker queue and semantic ranking are single-process features, not horizontally coordinated infrastructure. PDFs are parsed in page batches, but page text is retained for persistence, so memory use grows with document content. See [architecture and database schema](docs/ARCHITECTURE.md).
+In production, users sign in through Supabase Auth. The frontend persists and refreshes the user session, and the API validates each access token against Supabase Auth before deriving the document owner ID. The legacy `USER_TOKENS` option remains only as a migration fallback when Supabase Auth is not configured; remove it from Render after auth is live.
 
-## Technology
+### Important deployment trade-offs
 
-| Layer | Technologies |
+- Current uploads are stored on the backend's local filesystem; **Supabase Storage is not integrated**. Render's free filesystem is ephemeral, so original files can disappear after restart/redeploy.
+- Jobs use an in-process thread pool; Redis in Compose is unused. The queue does not coordinate across replicas or survive process loss.
+- Semantic vectors are stored in SQL blobs and ranked in a process-local NumPy index. pgvector is not wired into search.
+- PDF parsing reads pages in batches, but extracted text is retained for persistence; memory use still grows with document content.
+- The deployed frontend and API health endpoint were checked on 2026-12-12 and returned HTTP 200. This verifies that the page and health route respond, not an authenticated browser workflow, durable upload retention, production uptime, or load capacity.
+
+## Technology stack
+
+| Layer | Main tools |
 |---|---|
-| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS, Lucide |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | API | FastAPI, Pydantic, Python |
-| Persistence | SQLAlchemy, SQLite by default, PostgreSQL supported |
-| Document processing | PyMuPDF, RapidOCR, OpenCV, Pillow, pandas, openpyxl, xlrd |
-| Extraction and search | Deterministic extraction, optional Gemini/OpenAI, FastEmbed, NumPy |
-| Local deployment | Docker Compose |
+| Database | SQLAlchemy, SQLite local, PostgreSQL compatible |
+| Processing | PyMuPDF, OpenCV, RapidOCR, Pillow, pandas, openpyxl, xlrd |
+| AI | Google Gemini API (optional); deterministic fallback |
+| Semantic search | FastEmbed and NumPy process-local index |
+| Hosting | Vercel frontend, Render API, Supabase PostgreSQL-compatible database |
 
-## Repository layout
+## Repository map
 
 ```text
-.
-├── assets/                  # README and product imagery
-├── backend/
-│   ├── app/                 # API, database models, parsers, extraction, validation, search
-│   ├── tests/               # Pytest suite
-│   ├── evaluate.py          # Synthetic labeled benchmark generator and runner
-│   └── requirements.txt
-├── docs/                    # Architecture, AI prompts, QA audit
-├── frontend/src/app/        # Dashboard and workflow pages
-├── sample_data/             # Example documents
-├── docker-compose.yml
-├── EVALUATION_REPORT.md
-└── README.md
+assets/                         README/product imagery
+backend/app/                    API, models, parsers, extraction, validation, search
+backend/tests/                  Pytest suite
+backend/evaluate.py             Synthetic dataset generator and benchmark
+backend/.env.example             Safe local configuration template
+frontend/src/app/               Dashboard and workflow pages
+frontend/src/lib/api.ts          Browser API client and bearer-token header
+docs/ARCHITECTURE.md             Architecture and schema diagrams
+docs/AI_PROMPTS.md               Gemini prompt and AI disclosure
+docs/DEPLOY_SUPABASE_RENDER_VERCEL.md  Hosting setup and limitations
+EVALUATION_REPORT.md             Synthetic benchmark results
 ```
-
-## Requirements
-
-- Python 3.12+ (the included Windows environment has also been used with Python 3.14).
-- Node.js 22 and npm.
-- Optional: Docker Desktop for Compose; API credentials only when enabling hosted LLM extraction.
 
 ## Run locally
 
-### 1. Configure the backend
+### Requirements
 
-From the repository root:
+- Python 3.12+ (Python 3.14 has also been used in the included Windows environment)
+- Node.js 22+ and npm
+- Optional: Gemini API key for provider-based extraction
+
+### Backend
+
+From the repository root, in one terminal:
 
 ```powershell
 cd backend
@@ -102,93 +119,70 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Use the default `LLM_PROVIDER=none` for local deterministic extraction. To enable a provider, set `LLM_PROVIDER=auto` and configure `GEMINI_API_KEY` and/or `OPENAI_API_KEY` in `backend/.env`. Never commit real credentials.
-
-Start the API:
+Edit `backend/.env` if enabling Gemini. Use `LLM_PROVIDER=gemini` and set `GEMINI_API_KEY`; otherwise use `LLM_PROVIDER=none`. Start the API:
 
 ```powershell
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 2. Start the frontend
+### Frontend
 
-In a second terminal from the repository root:
+In a second terminal:
 
 ```powershell
 cd frontend
 npm install
-$env:NEXT_PUBLIC_API_URL = "http://localhost:8000"
+Copy-Item .env.example .env.local
+# Edit .env.local with your API URL and Supabase project URL/publishable key.
 npm run dev
 ```
 
-Open <http://localhost:3000>. Interactive API documentation is at <http://localhost:8000/docs>.
+Open <http://localhost:3000>. API docs are at <http://localhost:8000/docs>. Local development defaults to SQLite and a local owner; no hosted database is required.
 
-### Environment configuration
+## Configuration reference
 
-`backend/.env.example` documents the API settings. Common options:
+`backend/.env.example` contains safe defaults. Common settings:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | SQLite under `backend/data` | SQLAlchemy database URL; PostgreSQL URL supported |
-| `LLM_PROVIDER` | `auto` | `none`, `auto`, `gemini`, or `openai` |
-| `GEMINI_API_KEY` | unset | Optional Gemini credential |
-| `OPENAI_API_KEY` | unset | Optional OpenAI credential |
-| `MAX_FILE_SIZE_MB` | `100` | Per-file upload limit |
-| `MAX_WORKERS` | `4` | In-process document worker count |
-| `PDF_PAGE_BATCH_SIZE` | `25` | PDF page rasterization batch size |
-| `OCR_DPI` | `200` | PDF OCR rendering resolution |
-| `CORS_ORIGINS` | localhost origins | Allowed browser origins as a JSON list |
-| `ENVIRONMENT` | `development` | Set `production` to require configured user tokens |
-| `USER_TOKENS` | `{}` | Production JSON map of bearer token to stable user ID |
-| `API_KEY` | unset | Optional `X-API-Key` gate |
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | SQLite by default; PostgreSQL URL supported |
+| `LLM_PROVIDER` | `gemini` or `none` |
+| `GEMINI_API_KEY` | Google AI API key, required only for Gemini |
+| `GEMINI_MODEL` | Gemini model name |
+| `MAX_FILE_SIZE_MB` | Upload size limit (default 100 MB) |
+| `MAX_WORKERS` | In-process worker count |
+| `PDF_PAGE_BATCH_SIZE` | PDF rendering batch size |
+| `OCR_DPI` | PDF rasterization resolution |
+| `CORS_ORIGINS` | JSON list of exact browser origins |
+| `ENVIRONMENT` | Set to `production` to require authenticated API access |
+| `SUPABASE_URL` | Backend-only Supabase project URL used to verify access tokens |
+| `SUPABASE_ANON_KEY` | Backend Auth API key (publishable/anon; never use the service-role key) |
 
-## Docker Compose
-
-```bash
-docker compose up --build
-```
-
-The UI is exposed on port `13000`, API on `8001`; PostgreSQL and Redis are also started. Compose's Redis service is currently unused by the app. Configure non-development secrets and persistent backups before exposing services beyond a trusted local environment.
+Frontend environment (`frontend/.env.example`): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Never put `DATABASE_URL`, `GEMINI_API_KEY`, or service-role keys in Git or `NEXT_PUBLIC_*` variables. The publishable/anon key is safe to expose; the service-role key is not.
 
 ## API quick start
 
-Upload one or more documents:
+Upload a supported file:
 
 ```bash
-curl -X POST http://localhost:8000/api/documents/upload \
-  -F "files=@../sample_data/demo_invoice.pdf"
+curl -X POST https://paperpulse-api.onrender.com/api/documents/upload \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "files=@sample_data/demo_invoice.pdf"
 ```
 
-The upload response includes document IDs and a `202 Accepted` status. Check processing status and inspect extracted values:
+Useful endpoints:
 
-```bash
-curl http://localhost:8000/api/documents/<DOCUMENT_ID>/status
-curl http://localhost:8000/api/documents/<DOCUMENT_ID>
-```
-
-Search and cross-verify completed records:
-
-```bash
-curl "http://localhost:8000/api/documents/search?q=Northstar&mode=hybrid"
-curl http://localhost:8000/api/cross-verify
-```
-
-In production, send the configured bearer token (`Authorization: Bearer …`) and optional API key (`X-API-Key: …`). Main routes:
-
-| Method | Path | Purpose |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Health response |
+| `GET` | `/api/health` | Service health |
 | `GET` | `/api/stats` | Owner-scoped dashboard metrics |
-| `POST` | `/api/documents/upload` | Queue multi-file upload |
-| `GET` | `/api/documents` | List and filter documents |
-| `GET` | `/api/documents/{id}` | Extracted values, text, validation, history |
+| `POST` | `/api/documents/upload` | Upload and queue files |
 | `GET` | `/api/documents/{id}/status` | Processing status |
+| `GET` | `/api/documents/{id}` | Extracted values, text, validation, history |
 | `GET` | `/api/documents/search` | Keyword, semantic, or hybrid search |
-| `PATCH` | `/api/documents/{id}/corrections` | Apply reviewer corrections and revalidate |
-| `POST` | `/api/documents/{id}/reprocess` | Retry one document |
-| `POST` | `/api/documents/reprocess-failed` | Retry owned failed documents |
-| `DELETE` | `/api/documents/{id}` | Delete an owned document |
-| `GET` | `/api/cross-verify` | Compare completed documents sharing an invoice number |
+| `PATCH` | `/api/documents/{id}/corrections` | Save reviewer corrections |
+| `POST` | `/api/documents/{id}/reprocess` | Reprocess a document |
+| `GET` | `/api/cross-verify` | Compare records sharing an invoice number |
 
 ## Tests and evaluation
 
@@ -205,25 +199,23 @@ Build the frontend from `frontend/`:
 npm run build
 ```
 
-Latest recorded synthetic benchmark: **87.5% field accuracy (84/96)**, **75.0% exact match (9/12 valid documents)**, **12/12 valid fixture processing success**, **3/3 invalid fixture catches**, **908.64 ms average latency**, and **2,806.60 ms P95**. Results depend on machine and OCR inputs. This small generated dataset is a regression fixture, not representative production accuracy, throughput, or an SLA. Full methods and per-format timings are in [EVALUATION_REPORT.md](EVALUATION_REPORT.md).
+Latest recorded synthetic evaluation: **87.5% field accuracy (84/96)**, **75% exact document match (9/12)**, **12/12 valid fixture success**, **3/3 malformed fixture catches**, **908.64 ms mean** and **2,806.60 ms P95**. The backend suite now has **14 passing tests**, including Supabase Auth verification and owner isolation. The dataset contains only 15 generated cases; these are regression measurements, not a production accuracy or throughput guarantee. Full results and per-format timing are in [EVALUATION_REPORT.md](EVALUATION_REPORT.md).
 
-Backend coverage includes parsers/OCR, extraction grounding, financial validation, API workflows, search, cross-verification, recovery, and owner isolation. The frontend production build validates compilation and static generation; it is not a browser end-to-end test suite.
+## Deploy
 
-## Security, privacy, and production limits
+See [the full Supabase, Render, and Vercel deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md). It covers Supabase Auth setup, CORS, environment variables, free-tier limits, and the current local-file-storage limitation.
 
-- Uploads are streamed with extension, MIME, and configured size checks; parser errors are recorded. Treat uploaded financial documents as sensitive data.
-- Development uses a local owner. Production mode requires bearer-token-to-user configuration and API queries scope documents by owner.
-- Configure TLS termination, strong secrets, restrictive CORS, database backups, retention/deletion policies, and private file storage before deployment.
-- No malware-scanning service, production rate limiting, distributed durable job broker, or database row-level security is configured.
-- The in-process queue and vector index do not coordinate across replicas. Use a durable worker broker and persistent vector-search backend before horizontal scale-out.
-- External LLM calls may transmit document text to the configured provider. Review provider retention and privacy terms before enabling them.
-- A recorded walkthrough is not included in this repository.
+## Security and privacy notes
 
-## Further documentation
+- Uploaded files may contain sensitive financial information. Use non-sensitive sample files for public demos.
+- Production API queries are owner-scoped and require a valid Supabase Auth access token. The current UI supports email/password sign-up and sign-in; configure email confirmation and password recovery policies in Supabase before inviting real users.
+- Configure exact CORS origins, rotate exposed credentials, and use TLS. Never disable authentication on a public production API to bypass a token problem.
+- Gemini sends document text to Google's API when enabled. Confirm your data-handling requirements before using real financial documents.
+
+## Project documentation
 
 - [Architecture and database schema](docs/ARCHITECTURE.md)
-- [AI prompts and development disclosure](docs/AI_PROMPTS.md)
-- [Repository audit](AUDIT_REPORT.md)
+- [AI prompt and disclosure](docs/AI_PROMPTS.md)
 - [QA gap analysis](docs/QA_GAP_ANALYSIS.md)
 - [Evaluation report](EVALUATION_REPORT.md)
-- [Free Supabase + Render + Vercel deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md)
+- [Deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md)

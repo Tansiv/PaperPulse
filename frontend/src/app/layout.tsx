@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthGate } from "@/components/auth-gate";
 
 const bodyFont = Inter({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
 const codeFont = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
@@ -19,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${bodyFont.variable} ${codeFont.variable} min-h-screen antialiased`}>{children}</body>
+      <body className={`${bodyFont.variable} ${codeFont.variable} min-h-screen antialiased`}><AuthGate>{children}</AuthGate></body>
     </html>
   );
 }

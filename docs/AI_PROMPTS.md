@@ -4,7 +4,7 @@ The PaperPulse interface theme is presentation-only and does not affect prompts,
 
 ## Financial document extraction
 
-The same system prompt is used for OCR text, digital PDF text, spreadsheets, DOCX, and TXT when Gemini or OpenAI is configured. Provider output is schema-validated and grounded against source text; provider failures fall back to deterministic local extraction.
+The same system prompt is used for OCR text, digital PDF text, spreadsheets, DOCX, and TXT when Google Gemini is configured. Gemini output is schema-validated and grounded against source text; provider failures fall back to deterministic local extraction. OpenAI is not supported by the current implementation.
 
 ```text
 Role: Senior Financial Data Analyst. Extract invoice and receipt fields from supplied source text.

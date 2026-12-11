@@ -8,7 +8,7 @@ This guide deploys the current PaperPulse code as a **free-tier demo**. Provider
 - The FastAPI API deploys to Render from `backend/` using its Dockerfile and `requirements.txt`.
 - SQLAlchemy supports PostgreSQL, so Supabase Postgres can hold metadata, extracted values, page text, history, validation issues, and embedding blobs.
 - **Supabase Storage is not integrated.** The API stores original uploads under `backend/data/uploads` on local disk. Render Free filesystems are ephemeral; originals may disappear on restart/redeploy. To retain originals you must implement Supabase Storage support in the backend or choose a host plan with persistent storage. A bucket and environment variable alone will not enable it.
-- **Production authentication has no frontend sign-in screen/token entry.** The API requires `USER_TOKENS` in production, but the UI cannot establish a user session by itself. For the click-through demo, use the authenticated API from scripts or implement an auth flow first. Do not expose a production API without authentication.
+- **Production authentication uses Supabase Auth.** Users create an account/sign in with email and password. Supabase persists and refreshes the browser session; the frontend sends its access token to the API. The API verifies the token through Supabase Auth and scopes documents to the verified Supabase user ID. `USER_TOKENS` is only a temporary fallback for migration.
 - The job queue and semantic index are process-local. Render Free sleeps after idle time, and jobs/vector state do not coordinate across instances. Use only for a low-traffic demo.
 - Compose includes Redis and pgvector, but this app does not use either. No Postgres extension is needed for the current schema/search implementation.
 
@@ -51,6 +51,7 @@ flowchart LR
 6. **Extensions:** no extension is required for the current code. Do not enable pgvector expecting it to activate semantic search; current code stores vectors as database blobs and ranks them in process memory.
 7. **Schema:** the application runs SQLAlchemy `create_all()` and lightweight startup column adjustments when it starts. There is no executable SQL schema/migration file to run in the Supabase SQL editor. The schema diagram is in [ARCHITECTURE.md](ARCHITECTURE.md). For production evolution, add versioned migrations (for example Alembic) rather than relying on startup alterations.
 8. **Storage:** creating a Supabase Storage bucket is optional but currently has no effect; the backend has no bucket integration. Do not treat this step as completed until backend storage upload, download, and delete operations are implemented and tested.
+9. In **Authentication → URL Configuration**, set the Site URL to `https://paper-pulse-two.vercel.app` and add it to Redirect URLs. Add `http://localhost:3000` during local development. Under **Authentication → Providers**, enable Email, configure confirmation and delivery settings, then test signup.
 
 ## Step 2 — Create the Render API
 
@@ -74,18 +75,12 @@ flowchart LR
    | `MAX_WORKERS` | `1` to reduce free-instance resource pressure |
    | `PDF_PAGE_BATCH_SIZE` | `5` to reduce memory pressure |
    | `OCR_DPI` | `150` to reduce raster memory |
-   | `USER_TOKENS` | A JSON map like `{"<LONG_RANDOM_TOKEN>":"demo-user"}` |
+   | `SUPABASE_URL` | Supabase project URL (same project used for the database) |
+   | `SUPABASE_ANON_KEY` | Supabase publishable/anon key; never use `service_role` |
    | `API_KEY` | Leave empty for this frontend; frontend code does not add `X-API-Key` |
    | `GEMINI_API_KEY` | Leave empty when `LLM_PROVIDER=none` |
-   | `OPENAI_API_KEY` | Leave empty when `LLM_PROVIDER=none` |
 
-   Generate a random token locally, for example with PowerShell:
-
-   ```powershell
-   [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-   ```
-
-   Put that token as the JSON key in `USER_TOKENS`. This enables API bearer auth, but remember the current UI has no sign-in/token setup, so a live browser workflow requires an auth UI or a properly secured proxy.
+   Remove the old `USER_TOKENS` environment variable after Supabase Auth has been verified, so the application no longer relies on shared credentials.
 5. Click **Create Web Service**. Wait for the image build and deploy.
 6. Copy the Render URL, e.g. `https://paperpulse-api.onrender.com`.
 7. Open `https://<your-render-host>/api/health`. It should return a JSON object with `status: "ok"`. A free service may take time to wake.
@@ -100,6 +95,8 @@ flowchart LR
 
    ```text
    NEXT_PUBLIC_API_URL=https://<your-render-host>
+   NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
    ```
 
    Do not add a trailing slash. Add it to Production (and Preview only if you want preview deployments to use the same demo API).
@@ -122,16 +119,16 @@ flowchart LR
 ## Step 5 — Live smoke test
 
 1. Test health: open the Render `/api/health` URL and confirm `status` is `ok`.
-2. Test production auth from PowerShell (replace values locally; do not publish the token):
+2. Test authentication through the frontend sign-in page. To check the API directly, obtain an access token from Supabase Auth and use it locally:
 
    ```powershell
-   $headers = @{ Authorization = "Bearer YOUR_USER_TOKEN" }
+   $headers = @{ Authorization = "Bearer YOUR_SUPABASE_ACCESS_TOKEN" }
    Invoke-RestMethod -Headers $headers -Uri "https://YOUR-RENDER-HOST/api/stats"
    ```
 
 3. Open the Vercel frontend. Check browser Developer Tools → **Network**; API requests should go to the Render hostname.
-4. **Upload caveat:** current browser sends no bearer token. With `ENVIRONMENT=production` and `USER_TOKENS` set, protected UI API requests will fail until login/token entry or a secure auth proxy is implemented. Do not disable production auth on a public service just to make the UI appear to work.
-5. Once auth wiring exists, upload a small non-sensitive PDF, poll `/api/documents/{id}/status`, inspect `/api/documents/{id}`, then test search, corrections, deletion, and cross-verification with a second document sharing its invoice number.
+4. Open the Vercel app, create an account, confirm email if enabled, and sign in. No shared API-token prompt should appear. Upload a small non-sensitive PDF and test search, corrections, deletion, and cross-verification with a second document.
+5. Existing documents owned by a shared `USER_TOKENS` identity will not automatically move to Supabase accounts. Back up the database and migrate ownership only to the intended account; never expose legacy rows to every user.
 6. Check Render logs and Supabase database tables. Restart/redeploy Render and check uploaded source files: they may be lost on free ephemeral disk. That confirms the need for Storage integration/persistent disk for durable files.
 7. Record actual deployed URLs only after all smoke tests pass. Add them to README under a **Live demo** section; do not commit sample credentials.
 
@@ -140,7 +137,9 @@ flowchart LR
 | Symptom | Check |
 |---|---|
 | Render cannot connect to database | Supabase URI host/port, URL-encoded password, `postgresql+psycopg://` driver prefix, `sslmode=require` |
-| API returns 503 in production | `USER_TOKENS` missing or invalid JSON; production mode fails closed without user auth configuration |
+| API returns 503 during auth | Check Render `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then verify Supabase Auth is reachable |
+| Sign-in page says auth is not configured | Set both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel and redeploy |
+| Browser API calls return 503 | Set Render `SUPABASE_URL` and `SUPABASE_ANON_KEY`, save, and wait for redeploy |
 | Browser reports CORS failure | `CORS_ORIGINS` must exactly match Vercel origin; save and wait for Render redeploy |
 | Vercel calls localhost | `NEXT_PUBLIC_API_URL` missing/wrong at build; set it and redeploy |
 | First API request is slow | Render free service may have slept; OCR/model initialization also costs time |

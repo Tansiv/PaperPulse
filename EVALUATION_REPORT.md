@@ -56,7 +56,7 @@ The benchmark contains synthetic fixtures only. The 20% total file failure rate 
 
 ## Task 7 verification
 
-- `python -m pytest tests -q`: **12 passed**. Coverage includes PDF/OCR/images, XLS/XLSX/CSV, DOCX/TXT, extraction and grounding, validation, API upload/search/correction/reprocessing/cross-verification, job recovery, and owner isolation.
+- `python -m pytest tests -q`: **14 passed**. Coverage includes PDF/OCR/images, XLS/XLSX/CSV, DOCX/TXT, extraction and grounding, validation, API upload/search/correction/reprocessing/cross-verification, job recovery, owner isolation, and Supabase Auth verification/rejection.
 - `npm run build`: **successful**; all five application routes generated with Next.js 15.5.29.
 - The initial root-level test launch exposed a working-directory-dependent SQLite path. `backend/tests/test_docintel.py` now resolves its isolated database under the backend directory. Run pytest from `backend/` as documented.
 - OCR dominates latency. Results vary by CPU, image quality, dimensions, and dependencies. No live LLM, deployed browser flow, production secrets/CORS setup, adversarial upload testing, or throughput/load test was performed.

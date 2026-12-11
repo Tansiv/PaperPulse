@@ -18,7 +18,7 @@ flowchart LR
     P -->|Scanned PDF / JPG / PNG / TIFF| OCR["OpenCV Preprocess + RapidOCR"]
     P -->|XLSX / XLS / CSV| XLS["Pandas + OpenPyXL + XLRD"]
 
-    PYM --> EXT["AI Extractor (OpenAI / Gemini / Deterministic)"]
+    PYM --> EXT["AI Extractor (Gemini / Deterministic)"]
     OCR --> EXT
     XLS --> EXT
 
@@ -109,4 +109,4 @@ erDiagram
     }
 ```
 
-Production requests resolve an owner from an opaque bearer token configured in `USER_TOKENS`. API queries scope records by `documents.owner_id`; unowned legacy rows are hidden in production. SQLite/PostgreSQL migrations add the nullable owner column. Database row-level security is not currently configured, so direct database access must remain restricted to trusted service components.
+Production users authenticate with Supabase Auth email/password. The API verifies each bearer access token by calling the configured Supabase Auth `/user` endpoint, then scopes queries to `documents.owner_id = supabase:<verified-user-id>`. The publishable/anon key is used only to call Auth; never put the service-role key in the frontend. `USER_TOKENS` remains a temporary fallback when Supabase Auth is not configured. Unowned/legacy rows are hidden in production; migrate ownership deliberately before removing the fallback. Database row-level security is not configured because access is mediated by the API, so direct database credentials must remain restricted to the backend.

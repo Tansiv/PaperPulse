@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func
@@ -50,7 +51,35 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
 
 
 def get_current_user(authorization: str | None = Header(default=None)) -> str:
-    """Resolve a user from a configured opaque bearer token; require it in production."""
+    """Resolve and verify a Supabase access token, with legacy demo-token fallback."""
+    # Supabase Auth validates signature, expiry, issuer, and user status. Never
+    # trust a decoded JWT without verification; resolve the principal via Auth.
+    if settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY:
+        scheme, _, token = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            raise HTTPException(status_code=401, detail="Bearer authentication required")
+        try:
+            response = httpx.get(
+                f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/user",
+                headers={"apikey": settings.SUPABASE_ANON_KEY, "Authorization": f"Bearer {token}"},
+                timeout=8.0,
+            )
+        except httpx.RequestError as exc:
+            raise HTTPException(status_code=503, detail="Authentication service unavailable") from exc
+        if response.status_code == 401 or response.status_code == 403:
+            raise HTTPException(status_code=401, detail="Invalid or expired session")
+        if response.status_code != 200:
+            raise HTTPException(status_code=503, detail="Authentication service error")
+        try:
+            user = response.json()
+            user_id = user.get("id")
+        except (ValueError, AttributeError):
+            user_id = None
+        if not isinstance(user_id, str) or not user_id:
+            raise HTTPException(status_code=401, detail="Invalid authentication response")
+        return f"supabase:{user_id}"
+
+    # Backward-compatible migration path for existing Render deployments.
     configured = settings.USER_TOKENS
     if isinstance(configured, str):
         try:
