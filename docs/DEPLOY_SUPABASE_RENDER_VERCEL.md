@@ -74,7 +74,7 @@ flowchart LR
    | `DATABASE_URL` | Supabase URI from Step 1, with `postgresql+psycopg://` and `sslmode=require` |
    | `CORS_ORIGINS` | `[]` for initial boot; update after Vercel deploy to `["https://paper-pulse-two.vercel.app"]` |
    | `LLM_PROVIDER` | `none` for deterministic extraction, or `gemini` to enable Gemini extraction and AI review |
-   | `GEMINI_MODEL` | `gemini-2.5-flash` (must be available to the selected Gemini API key) |
+   | `GEMINI_MODEL` | `gemini-3.5-flash-lite` (must be available to the selected Gemini API key) |
    | `MAX_FILE_SIZE_MB` | `20` for a small demo; current default is 100 MB but host/proxy limits may be lower |
    | `MAX_WORKERS` | `1` to reduce free-instance resource pressure |
    | `PDF_PAGE_BATCH_SIZE` | `5` to reduce memory pressure |

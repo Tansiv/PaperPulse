@@ -145,7 +145,7 @@ Copy-Item .env.example .env
 
 On macOS/Linux, activate with `source .venv/bin/activate` and copy with `cp .env.example .env`.
 
-Edit `backend/.env` as needed. Local defaults use SQLite. To use Gemini, set `LLM_PROVIDER=gemini`, provide `GEMINI_API_KEY`, and use an available model such as `GEMINI_MODEL=gemini-2.5-flash`; without a key, set `LLM_PROVIDER=none` for deterministic extraction. Start the API from `backend/`:
+Edit `backend/.env` as needed. Local defaults use SQLite. To use Gemini, set `LLM_PROVIDER=gemini`, provide `GEMINI_API_KEY`, and use an available model such as `GEMINI_MODEL=gemini-3.5-flash-lite`; without a key, set `LLM_PROVIDER=none` for deterministic extraction. Start the API from `backend/`:
 
 Keep `GEMINI_API_KEY` only in the backend environment (local `backend/.env`, or Render service environment variables). Gemini API requests send the key in Google's `x-goog-api-key` request header; the frontend never receives it. The Inspector's **Generate review** action sends the selected document's extracted invoice fields and validation findings to Gemini. Configure the key to enable it; otherwise, the endpoint returns an explanatory unavailable response. Rotate a key if it has been shared or exposed.
 
@@ -179,7 +179,7 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8000`. For Supabase sign-in, also set 
 | `SUPABASE_ANON_KEY` | Backend | Supabase publishable/anon key used by the Auth API; not service-role |
 | `GEMINI_API_KEY` | Backend | Google AI API key for Gemini extraction and AI review; keep private |
 | `LLM_PROVIDER` | Backend | `gemini` or `none` |
-| `GEMINI_MODEL` | Backend | Gemini model identifier; default is `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Backend | Gemini model identifier; default is `gemini-3.5-flash-lite` |
 | `MAX_FILE_SIZE_MB` | Backend | Upload size limit |
 | `MAX_WORKERS` | Backend | In-process worker concurrency |
 | `PDF_PAGE_BATCH_SIZE` | Backend | Number of PDF pages processed in each batch |

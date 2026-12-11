@@ -1,4 +1,4 @@
-"""Application configuration using Pydantic Settings."""
+﻿"""Application configuration using Pydantic Settings."""
 
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # AI Extraction
     LLM_PROVIDER: str = "gemini"  # gemini | none
     GEMINI_API_KEY: str | None = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Validation
     AMOUNT_TOLERANCE: float = 0.02
