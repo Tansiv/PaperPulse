@@ -475,7 +475,7 @@ def test_llm_prompt_injection_delimiters_and_grounding():
         invoice_number="INV-100",
         supplier_name="Fake Hallucinated Corp",
         total=99999.0,
-        extraction_method="openai:mock",
+        extraction_method="gemini:mock",
     )
     grounded = _verify_grounding(fake_llm, injected)
     assert grounded.invoice_number == "INV-100"
@@ -486,7 +486,7 @@ def test_llm_prompt_injection_delimiters_and_grounding():
     ungrounded = ExtractedInvoiceSchema(
         invoice_date="2025-01-02", currency="EUR",
         line_items=[LineItemSchema(description="Invented service", quantity=1, unit_price=20, amount=20)],
-        extraction_method="openai:mock",
+        extraction_method="gemini:mock",
     )
     checked = _verify_grounding(ungrounded, "Invoice Date: 2026-04-15\nCurrency: USD\nCloud hosting 2 10.00 20.00")
     assert checked.invoice_date is None

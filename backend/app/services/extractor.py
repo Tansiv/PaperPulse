@@ -471,34 +471,6 @@ def _verify_grounding(
     return extracted
 
 
-def _extract_via_openai(text: str) -> ExtractedInvoiceSchema:
-    headers = {
-        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "model": settings.OPENAI_MODEL,
-        "temperature": 0.0,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
-            {"role": "user", "content": _wrap_untrusted_text(text)},
-        ],
-    }
-    with httpx.Client(timeout=45.0) as client:
-        resp = client.post(
-            f"{settings.OPENAI_BASE_URL.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=payload,
-        )
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-        parsed = json.loads(content)
-        parsed["extraction_method"] = f"openai:{settings.OPENAI_MODEL}"
-        schema = ExtractedInvoiceSchema.model_validate(parsed)
-        return _verify_grounding(schema, text)
-
-
 def _extract_via_gemini(text: str) -> ExtractedInvoiceSchema:
     if not settings.GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY is not configured")
@@ -539,19 +511,11 @@ def extract_invoice_info(
 ) -> ExtractedInvoiceSchema:
     """Extract using the configured AI provider, with grounded local fallback."""
     provider = settings.LLM_PROVIDER.lower()
-    # Gemini is preferred when configured so every valid format follows the
-    # same Senior Financial Data Analyst prompt, including spreadsheets.
-    if provider == "gemini" or (provider == "auto" and settings.GEMINI_API_KEY):
+    if provider == "gemini" and settings.GEMINI_API_KEY:
         try:
             return _extract_via_gemini(text)
         except Exception as exc:
             logger.warning("Gemini extraction failed, falling back to local extraction: %s", exc)
-
-    if provider == "openai" or (provider == "auto" and settings.OPENAI_API_KEY):
-        try:
-            return _extract_via_openai(text)
-        except Exception as exc:
-            logger.warning("OpenAI extraction failed, falling back to local extraction: %s", exc)
 
     if spreadsheet_tables:
         sheet_result = _extract_from_spreadsheets(spreadsheet_tables)

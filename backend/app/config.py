@@ -29,10 +29,7 @@ class Settings(BaseSettings):
     PDF_PAGE_BATCH_SIZE: int = 25
 
     # AI Extraction
-    LLM_PROVIDER: str = "auto"  # auto | openai | gemini | none
-    OPENAI_API_KEY: str | None = None
-    OPENAI_MODEL: str = "gpt-4o-mini"
-    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    LLM_PROVIDER: str = "gemini"  # gemini | none
     GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-2.0-flash"
 
