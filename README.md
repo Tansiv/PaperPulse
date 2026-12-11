@@ -226,3 +226,4 @@ Backend coverage includes parsers/OCR, extraction grounding, financial validatio
 - [Repository audit](AUDIT_REPORT.md)
 - [QA gap analysis](docs/QA_GAP_ANALYSIS.md)
 - [Evaluation report](EVALUATION_REPORT.md)
+- [Free Supabase + Render + Vercel deployment guide](docs/DEPLOY_SUPABASE_RENDER_VERCEL.md)
