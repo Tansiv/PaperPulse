@@ -217,7 +217,21 @@ select option { color: #263449; background: #fff; }
 .side-nav-link.is-active { border-color: color-mix(in srgb, var(--brand) 15%, transparent); background: color-mix(in srgb, var(--brand) 13%, var(--surface)); color: var(--foreground); font-weight: 650; box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), 0 3px 10px color-mix(in srgb, var(--brand) 9%, transparent); }
 .side-nav-link.is-active::before { opacity: 1; transform: scaleY(1); }
 .side-nav-link.is-active > svg { color: var(--brand-dark); }
+.sidebar-review-card {
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 11%, var(--surface)), var(--surface));
+  box-shadow: 0 4px 14px rgb(15 23 42 / 5%), inset 0 1px 0 rgb(255 255 255 / 70%);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.sidebar-review-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand) 38%, transparent); box-shadow: 0 8px 20px rgb(15 23 42 / 9%), inset 0 1px 0 rgb(255 255 255 / 76%); }
+.sidebar-queue-count { display: inline-grid; min-width: 25px; height: 25px; place-items: center; border-radius: 999px; background: var(--brand); color: #111827; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sidebar-queue-action { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid color-mix(in srgb, var(--brand) 22%, transparent); padding-top: 9px; color: var(--foreground); font-size: 11px; font-weight: 650; text-align: left; }
+.sidebar-queue-action span:last-child { transition: transform 180ms ease; }
+.sidebar-queue-action:hover span:last-child { transform: translateX(3px); }
 :root[data-theme="dark"] .side-nav-link { color: #c8c8c8; }
+:root[data-theme="dark"] .sidebar-review-card { border-color: rgb(200 200 200 / 20%); background: linear-gradient(145deg, rgb(248 248 248 / 10%), rgb(248 248 248 / 4%)); box-shadow: 0 6px 18px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(248 248 248 / 7%); }
+:root[data-theme="dark"] .sidebar-queue-count { background: #c8c8c8; color: #181818; }
+:root[data-theme="dark"] .sidebar-queue-action { border-color: rgb(200 200 200 / 18%); color: #f8f8f8; }
 :root[data-theme="dark"] .side-nav-link:hover,
 :root[data-theme="dark"] .side-nav-link.is-active { background: rgb(248 248 248 / 9%); border-color: rgb(200 200 200 / 16%); color: #f8f8f8; box-shadow: inset 0 1px 0 rgb(248 248 248 / 7%), 0 5px 18px rgb(0 0 0 / 14%); }
 :root[data-theme="dark"] .side-nav-link::before { background: #a8a8a8; }

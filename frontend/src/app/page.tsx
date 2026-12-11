@@ -362,9 +362,15 @@ function DashboardPage() {
           </Link>
         </nav>
         <div className="mt-auto border-t border-slate-100 pt-3 text-sm">
-          <div className="mt-3 rounded-xl bg-slate-50 p-3">
-            <p className="text-[11px] font-semibold text-slate-700">AI extraction active</p>
-            <p className="mt-1 text-[10px] leading-4 text-slate-500">Securely review and validate every uploaded file.</p>
+          <div className="sidebar-review-card mt-3 rounded-xl p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-800">Review queue</p>
+              <span className="sidebar-queue-count" aria-label={`${stats?.needs_review ?? 0} documents need review`}>{stats?.needs_review ?? "—"}</span>
+            </div>
+            <p className="mt-1 text-[11px] leading-4 text-slate-500">{stats ? (stats.needs_review ? "Documents are waiting for your attention." : "Your documents are up to date.") : "Loading your document status…"}</p>
+            <button type="button" onClick={() => { setReviewOnly(true); document.getElementById("document-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="sidebar-queue-action mt-3 w-full" aria-label="Show documents that need review">
+              <span>{stats?.needs_review ? "Review documents" : "Open document list"}</span><span aria-hidden="true">→</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -564,7 +570,7 @@ function DashboardPage() {
 
         {/* Main Split View: Document Table + Inspector */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className={`${selectedDoc ? "lg:col-span-7" : "lg:col-span-12"} bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs`}>
+          <div id="document-list" className={`${selectedDoc ? "lg:col-span-7" : "lg:col-span-12"} bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <p className="text-sm text-slate-600">
                 {selectedDocumentIds.size ? <><span className="font-semibold text-slate-900">{selectedDocumentIds.size}</span> file(s) selected</> : "Select files to manage them"}
